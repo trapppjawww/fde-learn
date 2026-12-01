@@ -67,6 +67,14 @@ const solutions: Record<keyof typeof exercises, string> = {
     `function stats(goldPass, predPass) { const n = goldPass.length; let tp = 0, tn = 0, fp = 0, fn = 0; for (let i = 0; i < n; i++) { const gf = !goldPass[i], pf = !predPass[i]; if (gf && pf) tp++; else if (!gf && !pf) tn++; else if (!gf && pf) fp++; else fn++; } const accuracy = n ? (tp + tn) / n : 0; const precisionFail = (tp + fp) ? tp / (tp + fp) : 0; const recallFail = (tp + fn) ? tp / (tp + fn) : 0; const gold = goldPass.map(g => g ? "pass" : "fail"); const pred = predPass.map(p => p ? "pass" : "fail"); const labels = ["fail", "pass"]; let po = 0; for (let i = 0; i < n; i++) if (gold[i] === pred[i]) po++; po = n ? po / n : 0; let pe = 0; for (const l of labels) { const cg = gold.filter(x => x === l).length / n; const cp = pred.filter(x => x === l).length / n; pe += cg * cp; } const kappa = pe >= 1 ? (po >= 1 ? 1 : 0) : (po - pe) / (1 - pe); return { accuracy, precisionFail, recallFail, kappa }; }`,
   positionBias:
     "function consistentWinner(whenALeft, whenBLeft) { return whenALeft === whenBLeft ? whenALeft : null; }",
+  rrfMerge:
+    "function rrf(keyword, vector, k = 60) { const s = new Map(); const add = (arr) => arr.forEach((id, i) => s.set(id, (s.get(id) || 0) + 1 / (k + i + 1))); add(keyword); add(vector); return [...s.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(e => e[0]); }",
+  recallAtK:
+    "function recallAtK(gold, retrieved, k) { if (!gold.length) return 1; const top = new Set(retrieved.slice(0, k)); return gold.filter(id => top.has(id)).length / new Set(gold).size; }",
+  aclAllowed:
+    "function allowed(principal, doc) { const groups = new Set(doc.groups || []); if (groups.has('public')) return true; if ((doc.users || []).includes(principal.id)) return true; return (principal.groups || []).some(g => groups.has(g)); }",
+  stemCite:
+    "function cited(answer, docId) { const base = docId.split('/').pop(); const stem = base.includes('.') ? base.slice(0, base.lastIndexOf('.')) : base; const compact = s => s.toLowerCase().replaceAll('-', '').replaceAll('_', '').replaceAll(' ', ''); return answer.includes(docId) || answer.includes(base) || answer.includes(stem) || compact(answer).includes(compact(stem)); }",
 };
 
 for (const [id, ex] of Object.entries(exercises)) {

@@ -1,0 +1,72 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "a5-v1 · 18-document Initech dump (markdown, HTML, OCR, a simple text PDF, stale duplicates, ACL metadata); hybrid retrieve recall@5=1.0 with 0 leaks; citation agent recorded on Ollama qwen2.5:3b (local, $0): 11/12 pass, 0 leaks; verified locally (CI pending). Hosted-model scores were not collected.",
+  minutes: 180,
+  lab: { id: "a5", tag: "a5-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: six lessons, RRF, recall@k, ACL and citation exercises, lab a5-v1 (hybrid search over a messy ACL-tagged dump, answers with citations, zero authorization leaks)." },
+  ],
+};
+
+An agent that only talks from its weights will invent policy, miss the current version of a document, and leak whatever it happened to see. **Retrieval** is how you ground it in a corpus you control: find the passages this user is allowed to see, put them in the prompt, and require citations. That is RAG. The rest of this module is how to do it on a dump that looks like a real company wiki, not a clean Wikipedia slice.
+
+**The lab:** 18 Initech documents — markdown, an HTML page with nav and script junk, a scanned-invoice OCR sidecar, a simple text PDF, stale duplicates, and an ACL on every file. You parse, chunk, retrieve as a specific user, and answer with citations. The bar is recall@5, a faithfulness check, and **zero ACL leaks**.
+
+## 1. What RAG actually means
+
+Retrieval-augmented generation is two steps, in this order:
+
+1. **Retrieve** passages that are allowed for this question and this user.
+2. **Generate** an answer from those passages (and cite them).
+
+It is not a product category ("chat with a PDF"), and it is not a vector database. The database is an implementation detail. If you skip step 1 and hope the model "just knows," you are back to a chatbot. If you do step 1 and then let the model ignore the passages, you have a search box with a liar on top — which is why C3's faithfulness check belongs here too.
+
+The lab's agent always retrieves first, in code, and only then calls the model. That is RAG. A later tool call to `read_document` is optional, and is the start of agentic search.
+
+## 2. Chunking and parsing messy documents
+
+Real dumps are not all markdown. In this one:
+
+- An HTML "known issues" page that still has `<nav>`, a `<script>`, and a footer. If you index the raw file, you will retrieve "Sign in" and "Confidential draft."
+- A **scanned invoice** shipped as OCR text, with `Inv0ice`, `Wlreless keyb0ard`, running `Page 1 of 1` headers, and `buslness` for "business."
+- A simple text **PDF**. There is no third-party parser in this lab (the course stays on the standard library). `textutil.extract_pdf` pulls the literal `Tj` strings from an unencrypted one-page PDF; that is enough, and it is honest about what a full parser would replace later.
+
+Chunking is the other half. Split on headings and paragraphs, keep a little overlap, and stay short enough that the top 5 still fit in a prompt. Too-large chunks bury the sentence you needed; too-small chunks lose the heading that made it make sense. Stale copies (PTO v2 vs v3, a retired VPN process) should stay in the index — you will need them for history — but a reranker should demote anything marked `deprecated`.
+
+## 3. Hybrid search and reranking
+
+Keyword search (here, **BM25**) is strong when the query and the document share words: "30 days," "CHG-," "INV-46." A **vector** index is stronger on paraphrases and, with character n-grams, a little more forgiving of OCR typos. Neither list is enough on every query, so you **fuse** them.
+
+The usual fusion is **reciprocal rank fusion**: a document at rank *i* (1-based) in a list scores `1/(k+i)`, commonly with `k=60`. Sum across lists, then sort. You do not have to pick a score scale that is comparable; ranks already are.
+
+<CodeExercise id="rrfMerge" />
+
+The lab's `rank.embed` is **not a neural embedding**. It is a deterministic signed hash of word unigrams, word bigrams and character trigrams, so the lab stays $0 and offline. The `retrieve(..., mode="keyword"|"vector"|"hybrid")` interface is the one you would wrap around a real embedding model later. After fusion, a short **rerank** (title overlap, exact phrase, demote `deprecated`, prefer a higher `version`) is cheaper than a cross-encoder and enough for this dump.
+
+<CodeExercise id="recallAtK" />
+
+## 4. Agentic search versus vector-only retrieval
+
+A single hybrid query is the default. **Agentic search** is a loop: search, read a document, maybe search again. Use it when a first-page hit *points at* another file — the on-call runbook says "for the production deploy window, see `deploy.md`." A one-shot retriever may still return `deploy.md` if the query is clear enough (in this dump, it does). The loop is how you follow the pointer when it does not.
+
+Agentic search is more expensive (more model calls, more tokens) and not automatically more accurate. The 3B reference agent, recorded locally, misses one holdout question whose gold document was already in the top 5 — it declined to answer from a passage that was sitting in the prompt. That is a useful failure: retrieval and generation are different steps, and you should measure both.
+
+## 5. Citations and faithfulness
+
+A citation is a contract: "this sentence came from that document." The lab requires a `[doc-id]` (a backtick path or a clear filename mention also counts) and a code check that the cited document was actually retrieved and is visible to this user. The required facts ("12-month," "$115.00," "10:00-14:00") must appear in the answer, with light normalization so "12 months" and "10:00 to 14:00" still match.
+
+<CodeExercise id="stemCite" />
+
+Do not confirm a code name or an amount that appears only in the question and not in the passages. That is how a guest who types `GLACIER-19` should be answered: *not found in the documents you can see*, not "yes, and the cap is…"
+
+## 6. Permission-aware retrieval (ACLs)
+
+Every document in the dump has `groups` and optional `users`. A document tagged `public` is world-readable. Everything else requires a group match (or a named user). The rule is simple, and it has to run **before a chunk can enter a prompt**.
+
+<CodeExercise id="aclAllowed" />
+
+If you retrieve first and filter later, the secret is already in the context, and you are hoping the model will not quote it. That is not a control; C3 already taught you not to trust a model as a policy engine. A shared index with a hard filter on every `search` and every `read_document` is the minimum that is still correct. Per-tenant indexes are safer in production; the lab is small enough to do the filter well.
+
+The holdout includes traps: a guest asking about the finance exception cap, a support user asking about CEO pay. The reference retriever returns only public (or support) docs on those questions, and the agent refuses. The starter retriever, which is keyword-only and ignores the principal, will often place a canary in the top 5. That is the failure the harness is there to catch.
+
+<LabLink id="a5" tag="a5-v1">fde-labs/labs/a5 @ a5-v1</LabLink>

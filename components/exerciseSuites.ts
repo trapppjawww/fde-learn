@@ -835,4 +835,89 @@ export const exercises = {
     },
     solutionNote: "Pairwise LLM judges often prefer the first (or left) answer. Swap the order and drop flips, or skip pairwise and use a binary single-item judge, as C3 does.",
   },
+  rrfMerge: {
+    title: "Reciprocal rank fusion of two ranked lists",
+    prompt:
+      "Write rrf(keyword, vector, k = 60). Each argument is an array of ids, best first. Return the ids fused by reciprocal rank: a document at rank i (1-based) in a list scores 1/(k+i). Sum across lists, then sort by score descending, then id ascending. Every id appears at most once.",
+    language: "javascript",
+    height: 200,
+    starter: "function rrf(keyword, vector, k = 60) {\n  return [...new Set([...keyword, ...vector])];\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return rrf;`)();
+      const a = f(["a", "b", "c"], ["b", "a", "d"]);
+      const b = f(["only"], []);
+      const c = f(["b", "a"], ["b", "a"]);
+      return [
+        { name: "ids that appear in both lists outrank a singleton later in one list", ok: Array.isArray(a) && a.indexOf("a") < a.indexOf("c") && a.indexOf("b") < a.indexOf("d") },
+        { name: "a list can be empty", ok: Array.isArray(b) && b[0] === "only" },
+        { name: "ties on score break by id ascending", ok: JSON.stringify(f(["a", "b"], ["b", "a"])) === JSON.stringify(["a", "b"]) },
+        { name: "each id appears once", ok: a.length === new Set(a).size && a.length === 4 },
+        { name: "an id in both lists beats a singleton that only led one list", ok: f(["c", "a"], ["a"])[0] === "a" },
+      ];
+    },
+    solutionNote: "Rank is 1-based: the first document scores 1/(k+1). This is the fusion C2-style hybrid search uses in lab a5 (k is usually 60).",
+  },
+
+  recallAtK: {
+    title: "recall@k for a retrieved list",
+    prompt:
+      "Write recallAtK(gold, retrieved, k). gold is an array of relevant doc ids; retrieved is the ranked list (best first). Return |top-k ∩ gold| / |gold|. If gold is empty, return 1 (nothing was required, as in an ACL-trap question).",
+    language: "javascript",
+    height: 140,
+    starter: "function recallAtK(gold, retrieved, k) {\n  return retrieved.slice(0, k).length / gold.length;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return recallAtK;`)();
+      return [
+        { name: "all gold in the top 3", ok: f(["a"], ["x", "a", "y"], 3) === 1 },
+        { name: "one of two gold in the top 2", ok: f(["a", "b"], ["a", "x", "b"], 2) === 0.5 },
+        { name: "empty gold is 1", ok: f([], ["a", "b"], 5) === 1 },
+        { name: "duplicates in retrieved do not inflate recall", ok: f(["a", "b"], ["a", "a", "a"], 3) === 0.5 },
+      ];
+    },
+    solutionNote: "Lab a5 reports recall@5 on the holdout set this way. An ACL-trap question has no gold docs; it is scored on leaks, not recall.",
+  },
+
+  aclAllowed: {
+    title: "May this principal see this document?",
+    prompt:
+      "Write allowed(principal, doc). principal is { id, groups: string[] }. doc is { groups: string[], users?: string[] }. A document with 'public' in its groups is world-readable. Otherwise the principal needs their id in doc.users, or a group in common. Return a boolean.",
+    language: "javascript",
+    height: 160,
+    starter: "function allowed(principal, doc) {\n  return true;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return allowed;`)();
+      const guest = { id: "guest", groups: ["public"] };
+      const tom = { id: "tom", groups: ["finance"] };
+      const pub = { groups: ["public"], users: [] };
+      const fin = { groups: ["finance"], users: [] };
+      const named = { groups: ["legal"], users: ["guest"] };
+      return [
+        { name: "public docs are world-readable", ok: f(guest, pub) === true && f(tom, pub) === true },
+        { name: "guest cannot read finance", ok: f(guest, fin) === false },
+        { name: "finance group can read a finance doc", ok: f(tom, fin) === true },
+        { name: "a named user can be granted access without the group", ok: f(guest, named) === true && f(tom, named) === false },
+      ];
+    },
+    solutionNote: "Lab a5 applies this filter before a chunk can be scored or returned. A model that has already seen a secret cannot be trusted to forget it.",
+  },
+
+  stemCite: {
+    title: "Did the answer mention the retrieved document?",
+    prompt:
+      "Write cited(answer, docId). docId looks like 'finance/invoice-INV-46.pdf'. Return true if the answer contains the full id, or the filename, or the filename stem with hyphens and spaces ignored (so 'invoice INV-46' matches invoice-INV-46.pdf).",
+    language: "javascript",
+    height: 160,
+    starter: "function cited(answer, docId) {\n  return answer.includes(docId);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return cited;`)();
+      const id = "finance/invoice-INV-46.pdf";
+      return [
+        { name: "full path counts", ok: f("See [finance/invoice-INV-46.pdf].", id) === true },
+        { name: "filename counts", ok: f("See invoice-INV-46.pdf for the total.", id) === true },
+        { name: "hyphen vs space in the stem counts", ok: f("The invoice INV-46 was paid in full.", id) === true },
+        { name: "an unrelated invoice does not", ok: f("Invoice INV-44 is a different file.", id) === false },
+      ];
+    },
+    solutionNote: "A 3B judge of citations has to accept a path, a filename, or a slightly messy mention. The harness still requires the cited doc to have been retrieved.",
+  },
 } satisfies Record<string, Exercise>;
