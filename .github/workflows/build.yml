@@ -14,6 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: CI must not have model API keys
+        run: |
+          leaked=0
+          for v in OPENROUTER_API_KEY OPENAI_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY; do
+            if [ -n "${!v}" ]; then
+              echo "CI must not have $v set"
+              leaked=1
+            fi
+          done
+          exit "$leaked"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
