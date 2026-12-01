@@ -101,6 +101,14 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function scopeAllows(scope, tool, catalog) { const need = catalog[tool]; if (!need) return false; const have = String(scope || '').split(' ').filter(Boolean); if (need === 'crm.read') return have.includes('crm.read') || have.includes('crm.write'); return have.includes(need); }",
   audienceOk:
     "function audienceOk(tokenAud, resource) { return Boolean(tokenAud) && tokenAud === resource; }",
+  wilsonInterval:
+    "function wilson(passes, n) { if (!n) return [0, 1]; const z = 1.96, z2 = z*z, p = passes/n, denom = 1 + z2/n; const center = (p + z2/(2*n)) / denom; const margin = z * Math.sqrt((p*(1-p) + z2/(4*n))/n) / denom; return [Math.max(0, center-margin), Math.min(1, center+margin)]; }",
+  shouldBlock:
+    "function shouldBlock(passes, n, baselineRate, maxDrop, minSamples) { if (n < minSamples) return true; return (passes/n) < baselineRate - maxDrop; }",
+  swapModel:
+    "function swapModel(config, model) { const out = {}; for (const k of Object.keys(config)) out[k] = config[k]; out.model = model; return out; }",
+  dashboardReady:
+    "function dashboardReady(html) { const t = String(html||'').toLowerCase(); const need = ['pass rate','n=','95%','customer','$0']; if (!need.every(m => t.includes(m))) return false; return t.includes('blocked') || t.includes('do not ship') || t.includes('passed'); }",
 
 };
 

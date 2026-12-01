@@ -1,0 +1,45 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "c5-v1 · local stdlib runner mirrors templates/eval-gate.yml (recorded, $0). No Actions on course remotes; installer refuses trapppjawww/fde-labs and fde-learn. Sealed drills: regress 16/40 blocked, holdout 14/40 blocked, n=8 blocked, improve 38/40 allowed. Optional agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. act/Docker not used. GitHub Actions billing docs checked 2026-12-01. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "c5", tag: "c5-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: four lessons, Wilson, gate, one-line swap and dashboard exercises; lab c5-v1 (local eval gate + stakeholder dashboard). L.11 is the just-in-time Actions setup, with the workflow file kept in templates/." },
+  ],
+};
+
+A good evaluator (C3) is not a release process. This module is how you **gate a change on an eval**, and how you **tell a stakeholder what the number means**. The lab's golden set is 40 typical return questions. The checks are ordinary code — no live model is required to run the gate — and the baseline on `main` is 34/40 (85%).
+
+The graded path is **local and $0**. `python run_ci.py` is the CI job. The GitHub Actions file that would run that same command on a fork lives in `templates/`, not in `.github/workflows` of the course repos, and is installed only into a repo you own. Module [L.11](/modules/l-11/) is that setup.
+
+## 1. Experiment configs and a one-line swap
+
+An experiment is a small JSON file: which **model**, which **prompt**, which **output snapshot** to score, and the gate's drop limit. Changing one field is a model or prompt swap. In the lab, `experiments/current.json` starts on the baseline snapshot; `regress.json` points at a worse prompt (`v-bad`, 16/40); `improve.json` points at a better one (`v2`, 38/40). The starter ignores the swap and always scores the baseline, so a regressing PR looks like a pass.
+
+<CodeExercise id="swapModel" />
+
+## 2. Confidence intervals and sample size
+
+16/40 is 40%. That is not a noisy 85%. A **95% Wilson interval** for 16/40 is about 26–55%; for 34/40 it is about 71–93%. They do not overlap, and a stakeholder can see that without a statistics course.
+
+The **gate** in this lab is simpler than a full significance test, on purpose: block if `n` is below `min_samples` (30), or if the point estimate drops more than `max_drop` (5 percentage points) below baseline. Eight lucky passes are not enough to ship. A 3-point dip on 40 cases still ships. The interval belongs on the dashboard even when the gate uses the point estimate.
+
+<CodeExercise id="wilsonInterval" />
+<CodeExercise id="shouldBlock" />
+
+## 3. Regression gates in CI
+
+CI is just the same command, run on every proposed change, with a non-zero exit when the gate blocks. Locally:
+
+```bash
+python run_ci.py --config experiments/regress.json   # exit 1
+python run_ci.py --config experiments/improve.json   # exit 0
+```
+
+That is also the `run:` step in `templates/eval-gate.yml`, with `LAB_PROVIDER: recorded` so a fork does not spend money or need a key. You do not run this workflow on the course remotes. How the file gets into *your* repo is [L.11](/modules/l-11/).
+
+## 4. Dashboards stakeholders read
+
+A JSON blob of `pass_rate` is for you. A stakeholder page says: on 40 typical return questions the new prompt gets 16 right (40%, 95% CI 26–55%) versus 34/40 (85%) on main; that is about 18 more customers per 40 who would get a wrong answer; this change is blocked; the run cost $0. The lab grades that page, not a screenshot of a GitHub check.
+
+<CodeExercise id="dashboardReady" />

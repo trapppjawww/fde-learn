@@ -1174,4 +1174,92 @@ export const exercises = {
     },
     solutionNote: "MCP HTTP authorization uses RFC 8707 resource indicators. The token's aud must be this server, not 'some MCP server on the box'.",
   },
+
+  wilsonInterval: {
+    title: "A 95% Wilson interval for a pass rate",
+    prompt:
+      "Write wilson(passes, n) returning [lo, hi] for a 95% Wilson score interval with z = 1.96. If n is 0, return [0, 1]. Clamp each bound to [0, 1]. Formula: denom = 1 + z^2/n; center = (p + z^2/(2n)) / denom; margin = z * sqrt((p*(1-p) + z^2/(4n)) / n) / denom; p = passes/n.",
+    language: "javascript",
+    height: 200,
+    starter: "function wilson(passes, n) {\n  if (!n) return [0, 1];\n  const p = passes / n;\n  return [p, p];\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return wilson;`)();
+      const close = (a: number, b: number) => Math.abs(a - b) < 0.002;
+      const a = f(34, 40);
+      const b = f(16, 40);
+      const c = f(7, 8);
+      const z = f(0, 0);
+      return [
+        { name: "n=0 is [0, 1]", ok: z[0] === 0 && z[1] === 1 },
+        { name: "34/40 is about 71–93%", ok: close(a[0], 0.7093) && close(a[1], 0.9294) },
+        { name: "16/40 is about 26–55%", ok: close(b[0], 0.2635) && close(b[1], 0.554) },
+        { name: "a smaller n is a wider interval", ok: c[1] - c[0] > a[1] - a[0] },
+        { name: "bounds stay inside [0, 1]", ok: f(40, 40)[1] <= 1 && f(0, 1)[0] >= 0 },
+      ];
+    },
+    solutionNote: "The interval is what a stakeholder should see next to 16/40. The gate itself can still use a point-estimate drop and a sample-size floor.",
+  },
+
+  shouldBlock: {
+    title: "Should this eval gate block the change?",
+    prompt:
+      "Write shouldBlock(passes, n, baselineRate, maxDrop, minSamples). Return true if n is below minSamples, or if passes/n is lower than baselineRate - maxDrop. A tiny dip inside the drop limit must ship.",
+    language: "javascript",
+    height: 150,
+    starter: "function shouldBlock(passes, n, baselineRate, maxDrop, minSamples) {\n  return false;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return shouldBlock;`)();
+      return [
+        { name: "16/40 vs an 85% baseline and a 5-point limit is blocked", ok: f(16, 40, 0.85, 0.05, 30) === true },
+        { name: "38/40 is allowed", ok: f(38, 40, 0.85, 0.05, 30) === false },
+        { name: "exactly at the limit still ships", ok: f(32, 40, 0.85, 0.05, 30) === false },
+        { name: "n=8 is blocked even if the rate looks great", ok: f(8, 8, 0.85, 0.05, 30) === true },
+        { name: "34/40 matching the baseline ships", ok: f(34, 40, 0.85, 0.05, 30) === false },
+      ];
+    },
+    solutionNote: "32/40 is an exact 5-point drop (0.80 = 0.85 - 0.05), which this lab still ships. 16/40 and n=8 do not.",
+  },
+
+  swapModel: {
+    title: "A one-line model swap",
+    prompt:
+      "Write swapModel(config, model). Return a new object with the same fields as config and model replaced. Do not mutate the original object.",
+    language: "javascript",
+    height: 120,
+    starter: "function swapModel(config, model) {\n  config.model = model;\n  return config;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return swapModel;`)();
+      const src = { model: "recorded", prompt: "v1", outputs: "baseline" };
+      const out = f(src, "qwen2.5:3b");
+      return [
+        { name: "the new config uses the new model", ok: out && out.model === "qwen2.5:3b" },
+        { name: "the prompt is unchanged", ok: out && out.prompt === "v1" },
+        { name: "the original object is not mutated", ok: src.model === "recorded" },
+        { name: "other fields are copied", ok: out && out.outputs === "baseline" },
+      ];
+    },
+    solutionNote: "Changing one field — model, prompt, or the output snapshot — is the experiment. Leave the original config alone so baseline stays baseline.",
+  },
+
+  dashboardReady: {
+    title: "Does the dashboard say what a stakeholder needs?",
+    prompt:
+      "Write dashboardReady(html). Return true only if the page (case-insensitive) includes all of: 'pass rate', 'n=', '95%', 'customer', and '$0', and also includes either 'blocked', 'do not ship', or 'passed'. A raw JSON dump should fail.",
+    language: "javascript",
+    height: 180,
+    starter: "function dashboardReady(html) {\n  return html.length > 0;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return dashboardReady;`)();
+      const good = "<p>Pass rate 40% (16/40) vs 85% on main, n=40, 95% CI 26–55%. About 18 more customers would get a wrong answer. Blocked — do not ship. Cost $0.</p>";
+      const raw = '{"pass_rate":0.4,"n":40,"wilson95":[0.26,0.55],"decision":{"block":true}}';
+      const missingCost = good.replace("$0", "unknown");
+      return [
+        { name: "a complete stakeholder paragraph is ready", ok: f(good) === true },
+        { name: "a raw JSON dump is not enough", ok: f(raw) === false },
+        { name: "missing $0 is not ready", ok: f(missingCost) === false },
+        { name: "an empty page is not ready", ok: f("") === false },
+      ];
+    },
+    solutionNote: "The page has to state the rate, the sample size, the interval, the customer impact, the ship-or-block call, and that the run cost $0.",
+  },
 } satisfies Record<string, Exercise>;

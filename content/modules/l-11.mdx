@@ -1,0 +1,39 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "c5-v1 · L.11 is the just-in-time Actions setup for the C5 eval gate. The workflow file lives in labs/c5/templates/eval-gate.yml and is copied into a learner-owned repo with scripts/install_workflow.py, which refuses trapppjawww/fde-labs and fde-learn. The graded path is python run_ci.py (local, recorded, $0). No workflow was added under .github/ of the course repos and no Actions run was started on them. GitHub Actions billing docs checked 2026-12-01. Verified locally (CI pending).",
+  minutes: 45,
+  lab: { id: "c5", tag: "c5-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: copy the C5 eval-gate template into your own repo; recorded mode; autograding is for your feedback only. Graded inside lab c5-v1 on the local runner." },
+  ],
+};
+
+C5's eval gate has to run on every proposed change. This module is how you hook that up on **your** GitHub repo, and how the course grades it **without** running Actions on the course remotes.
+
+## 1. Worked example: the C5 eval workflow, copied at learner time
+
+The workflow file is `labs/c5/templates/eval-gate.yml`. It is **not** in `.github/workflows` of `fde-labs` or `fde-learn`, so `safe-push.sh` does not have to make an exception and nothing runs on those repositories.
+
+In a clone or fork that **you** own (for example after `bash scripts/new-from-lab.sh c5 ~/code/my-c5`):
+
+```bash
+python scripts/install_workflow.py          # copies into ./.github/workflows/eval-gate.yml
+```
+
+The installer **refuses** if it sees a `trapppjawww/fde-labs` or `trapppjawww/fde-learn` remote. The file it copies defaults to `LAB_PROVIDER: recorded` and runs `python run_ci.py --config experiments/current.json ...` — the same command the lab already grades locally. To demonstrate a PR that fails and then passes, point `experiments/current.json` at the regressing prompt, open a PR on **your** repo, then switch it to the improved prompt. The course does not open that PR for you and does not need a green check on GitHub to mark the lab done: `python run_ci.py --config experiments/regress.json` (exit 1) and `--config experiments/improve.json` (exit 0) are the grade.
+
+Forks start with Actions **disabled** (see [L.1](/modules/l-1/)). Enable them on your fork before you expect a GitHub-hosted run.
+
+`act` can run a workflow file locally if you have Docker. It is optional. This lab does not require Docker and does not use `act`.
+
+## 2. What a GitHub-hosted run costs (docs checked 2026-12-01)
+
+- **Public repositories:** standard GitHub-hosted runners are **free and unlimited**.
+- **Private repositories:** usage draws from the account's included compute. GitHub Free includes **$12/month** (about **2,000 Linux 2-core minutes** at **$0.006/min**). This course's copies stay private and **do not** run the workflow. If your own copy is private, recorded mode keeps the model cost at $0; runner minutes are still minutes.
+- **Secrets:** if you later opt into a live model on *your* fork, put the key in a repository secret and change `LAB_PROVIDER`. Never commit a key. Most runs should stay in recorded mode.
+
+Sources: [Billing and usage](https://docs.github.com/en/actions/concepts/billing-and-usage), [Product usage included](https://docs.github.com/en/billing/reference/product-usage-included), [Runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing).
+
+## 3. Autograding is for you, not a credential
+
+A green eval gate in your fork is **your own feedback**. It is not a certificate, it is not reported to us, and it is not a reason to paste a key into this site or a chat. The lab already checks the same gate locally, in recorded mode, at $0.
