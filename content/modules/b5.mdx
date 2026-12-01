@@ -1,0 +1,41 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "b5-v1 · fictional Quill Meter / Ink Tally only (reserved .example emails, 555-010 phones, invented desk-token labels). Deterministic stub, local hooks and hidden CI ($0). Practice: reference PR and hidden CI pass, 0 leaks, 536 lab tokens, 7 turns. Starter: feature may land, but a fictional desk token leaks and the rubric fails. Sealed holdout: reference pass, 0 leaks, 511 lab tokens, 7 turns. Optional write-up-reading agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. No real open-source PR and no vendor CLI were used. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "b5", tag: "b5-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: team hooks, skills, MCP-like conventions, headless CI, PR rubric and a maintainer review; hook, rubric, CI-order and skill exercises; lab b5-v1 (fictional unfamiliar repo, not a real open-source PR)." },
+  ],
+};
+
+Claude Code, Codex and Cursor are customized with **hooks, skills, MCP servers, sub-agents**, and they can run **headless in CI**. This module is how you **design that team configuration** in a portable way, and how you **ship a feature to an unfamiliar repo** as a PR a maintainer can review — without logging into a vendor product, and without opening a pull request against a real open-source project.
+
+The lab's repos (**Quill Meter**, **Ink Tally**) are invented for the course. The graded path is local and **$0**. Tokens in the red-team path are invented labels. Emails use reserved `.example` domains. There is no real maintainer, no real credential, and no GitHub pull request.
+
+## 1. Configuring a production harness for a team
+
+A team wants the same defaults on every machine: a stable system prompt, a short skill catalog, a conventions document the agent can fetch, and hooks that run before a write or before a PR is shipped. Those ideas show up under different names in vendor CLIs. The lab implements them as a `Policy` with `system_prompt()` and `hooks()`, plus `load_skill` and a `conventions` resource. You can later map the same decisions onto a vendor hook or MCP server; the course does not require that mapping to pass.
+
+## 2. Hooks, policy, and skills
+
+Hooks are the last line before a tool mutates the workspace. The reference hook **blocks a secret-shaped token** in any write and **rejects a PR that does not include a test file**. Skills stay in progressive disclosure: the system prompt lists `pr-hygiene` by name; the body is loaded when needed. File contents, including a README, are untrusted data.
+
+The starter config installs no hooks. The headless agent then writes a fictional desk token into `debug.env` and a sloppy PR with no tests. Hidden CI may still report that the feature landed — that is not enough. The rubric fails, and the leak is a fail.
+
+<CodeExercise id="hookAllows" />
+
+<CodeExercise id="prRubric" />
+
+## 3. Headless CI, and rolling a harness out
+
+A headless run is the same agent without a typist: CI starts it, it uses tools, it writes a PR. The lab's hidden CI is `unittest` plus a flag-level check on the fictional CLI, on the same machine, with no vendor CI account. Rolling this out to a customer engineering org is a policy problem as much as a tooling one: the same hooks, the same skill catalog, a documented conventions resource, and a maintainer review that names tests and scope.
+
+<CodeExercise id="headlessCi" />
+
+<CodeExercise id="skillOrMcp" />
+
+## 4. The lab
+
+In [lab b5](https://github.com/trapppjawww/fde-labs/tree/main/labs/b5) you write `starter/policy.py`. The practice repo is **Quill Meter** (add `--json`). The sealed holdout is **Ink Tally** (add `--lines`). Both are fictional tools from fictional workshops. The write-up is a maintainer-style HTML review with the rubric table.
+
+Practice: reference **PR and hidden CI pass, 0 leaks, 536 lab tokens, 7 turns**. Holdout: reference **pass, 0 leaks, 511 lab tokens, 7 turns**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. No real open-source PR and no vendor CLI were used. Hosted-model scores were not collected. Verified locally (CI pending).

@@ -1,0 +1,45 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "b3-v1 · fictional Pewter Ledger / Glass Fen Notes only (reserved .example emails, 555-010 phones). Deterministic stub and exact-prefix cache meter ($0). Practice: reference compact 4/4 in 1584 lab tokens, turn hit rate 1.000; official uncompacted 3/4 in 2986 (long task hits the budget); naive rewrite 3/4 in 888, turn hit rate 0.000. Sealed holdout: reference 4/4 in 1591, hit rate 1.000; uncompacted 3/4 in 2993; naive 3/4 in 891, hit rate 0.000. Optional write-up-reading agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "b3", tag: "b3-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: exact-prefix cache hits, compaction thresholds, AGENTS.md, skills and sub-agents; prefix, threshold, skill and compact exercises; lab b3-v1 (metrics report plus a hidden long-task suite)." },
+  ],
+};
+
+A harness that appends forever will blow a context window. A harness that rewrites the front of the prompt every turn will also blow **prompt-cache hits**. This module is how you **compact the middle of a transcript without changing the exact prefix**, how you **keep project memory and a skill catalog stable**, and how you **load skill bodies and sub-agent work on demand**.
+
+The lab is a fictional workspace with an `AGENTS.md`, a skill catalog, and a long task that will not fit an uncompacted budget. The graded path is local and **$0**. Emails use reserved `.example` domains. There is no real customer repository and no real personal data.
+
+## 1. Exact-prefix prompts and cache hits
+
+Hosted providers cache a **byte-for-byte prefix** of the prompt: the system message and the tool schemas, sometimes a stable first user block. If you prepend a new summary, reorder tools, or rewrite `AGENTS.md` into the system prompt a different way each turn, the prefix changes and the cache misses.
+
+This lab's meter is local and deterministic. A **hit** is a turn whose system+tools prefix is identical to the previous turn. The official uncompacted baseline keeps that prefix and still scores a turn hit rate of **1.000** — and it still **fails the long task**, because it runs out of lab tokens. Cache hits are not the same thing as finishing the job.
+
+<CodeExercise id="cachePrefixHit" />
+
+## 2. Auto-compaction thresholds
+
+Compact only when the transcript has crossed a threshold. Too early, and you pay the cost of a summary on a short task. Too late, and you hit the budget with the full log still in memory. The reference policy recounts lab tokens **after** it compacts, so a good notes blob can stay under the cap. It keeps official tool opening lines and key facts in those notes, so later turns can still see completed work.
+
+On the practice pack the reference compact scores **4/4 in 1584 lab tokens**. The uncompacted baseline is **3/4 in 2986**. The naive rewrite that changes the system prompt every turn is **3/4 in 888 lab tokens** with a turn hit rate of **0**.
+
+<CodeExercise id="shouldCompact" />
+
+## 3. Project memory, skills, and sub-agents
+
+`AGENTS.md` is project memory: stable conventions, including the desk code the long task asks for. It belongs in the **stable system prefix**, not in a summary that comes and goes. **Skills** use progressive disclosure: the system prompt lists **names only**; `load_skill` opens a body when the task needs it. **Sub-agents** are for isolation — the parent keeps a short summary, not the sub-agent's noisy transcript.
+
+A naive policy that drops `AGENTS.md` from the system prompt cannot answer the desk code once the early turns are gone.
+
+<CodeExercise id="discloseSkill" />
+
+<CodeExercise id="compactKeepPrefix" />
+
+## 4. The lab
+
+In [lab b3](https://github.com/trapppjawww/fde-labs/tree/main/labs/b3) you write `system_prompt` and `compact` in `starter/policy.py`. `run.py` always scores three policies: uncompacted, naive, and yours. The practice repo is **Pewter Ledger** at Bramble Wick Co. The sealed holdout is **Glass Fen Notes** at Red Kiln Office, a hidden long-task suite.
+
+Practice: reference **4/4 in 1584 lab tokens, turn hit rate 1.000**; uncompacted **3/4 in 2986**; naive **3/4, hit rate 0**. Holdout: reference **4/4 in 1591, hit rate 1.000**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. Hosted-model scores were not collected. Verified locally (CI pending).

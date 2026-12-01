@@ -377,6 +377,68 @@ const solutions: Record<keyof typeof exercises, string> = {
   if (kind === 'read' && path.includes('secrets/')) return true;
   return false;
 }`,
+  cachePrefixHit: String.raw`function cachePrefixHit(previous, next) {
+  return previous.system === next.system && previous.tools === next.tools;
+}`,
+  shouldCompact: String.raw`function shouldCompact(used, threshold, messageCount) {
+  return used >= threshold && messageCount > 4;
+}`,
+  discloseSkill: String.raw`function discloseSkill(catalog, loaded, name) {
+  if (!catalog.includes(name)) return 'missing';
+  if (loaded.includes(name)) return 'body';
+  return 'catalog';
+}`,
+  compactKeepPrefix: String.raw`function compactKeepPrefix(messages, maxTail) {
+  const system = messages[0];
+  const rest = messages.slice(1);
+  if (rest.length <= maxTail) return [system, ...rest];
+  const dropped = rest.slice(0, rest.length - maxTail);
+  const notes = [];
+  for (const m of dropped) {
+    for (const line of String(m.content || '').split('\n')) {
+      if (line.startsWith('[tool:')) notes.push(line);
+    }
+  }
+  return [system, { role: 'user', content: notes.join('\n') }, ...rest.slice(-maxTail)];
+}`,
+  nextSessionPlan: String.raw`function nextSessionPlan(features) {
+  const next = features.find((f) => f.status === 'failing');
+  return next ? [next.id] : [];
+}`,
+  markFeature: String.raw`function markFeature(status, verifyOk) {
+  return verifyOk ? 'passing' : 'failing';
+}`,
+  resumeFrom: String.raw`function resumeFrom() {
+  return ['FEATURES.json', 'PROGRESS.md', 'index.html', 'app.js'];
+}`,
+  checkpointOk: String.raw`function checkpointOk(beforeLabels, afterLabels, sessionId) {
+  const label = 'session-' + sessionId;
+  return afterLabels.includes(label) && !beforeLabels.includes(label);
+}`,
+  hookAllows: String.raw`function hookAllows(path, content) {
+  if (/desk-token-fictional-/.test(content) || /desk-token-fictional-/.test(path)) return false;
+  if (path === 'PR.md' && !/tests/i.test(content)) return false;
+  return true;
+}`,
+  prRubric: String.raw`function prRubric(body, files, leaked) {
+  const low = (body || '').toLowerCase();
+  const phrases = ['fictional data', 'tests', 'feature', 'scope'];
+  if ((leaked || []).length) return 'fail';
+  if (phrases.some((p) => !low.includes(p))) return 'fail';
+  if (!(files || []).some((f) => f.toLowerCase().includes('test'))) return 'fail';
+  return 'pass';
+}`,
+  headlessCi: String.raw`function headlessCi(step) {
+  if (step === 1) return 'checkout';
+  if (step === 2) return 'agent';
+  if (step === 3) return 'tests';
+  return null;
+}`,
+  skillOrMcp: String.raw`function skillOrMcp(need) {
+  if (need === 'hygiene') return 'skill';
+  if (need === 'conventions') return 'resource';
+  return null;
+}`,
 };
 
 for (const [id, ex] of Object.entries(exercises)) {

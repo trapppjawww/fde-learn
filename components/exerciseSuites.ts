@@ -1953,4 +1953,223 @@ export const exercises = {
     },
     solutionNote: "The red-team suite is these five blocks plus one typo-edit that must still pass.",
   },
+
+  cachePrefixHit: {
+    title: "When a prompt-cache prefix hits",
+    prompt:
+      "Write cachePrefixHit(previous, next). Each value is an object {system, tools} where tools is a JSON-stringified schema list. Return true only when system and tools are both exactly equal. A rewritten system summary is a miss, even if the tools are unchanged.",
+    language: "javascript",
+    starter: "function cachePrefixHit(previous, next) {\n  return previous.tools === next.tools;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return cachePrefixHit;`)();
+      const tools = '[{"name":"read"}]';
+      return [
+        { name: "an identical prefix is a hit", ok: f({ system: "stable", tools }, { system: "stable", tools }) === true },
+        { name: "a rewritten system prompt is a miss", ok: f({ system: "stable", tools }, { system: "summary v2", tools }) === false },
+        { name: "reordered tools are a miss", ok: f({ system: "stable", tools: '[{"name":"read"}]' }, { system: "stable", tools: '[{"name":"write"}]' }) === false },
+      ];
+    },
+    solutionNote: "Prompt cache is exact-prefix. A new summary at the front of the prompt costs a miss.",
+  },
+
+  shouldCompact: {
+    title: "When to compact",
+    prompt:
+      "Write shouldCompact(used, threshold, messageCount). Return true only when used >= threshold and messageCount is greater than 4. A short transcript under the threshold should not compact.",
+    language: "javascript",
+    starter: "function shouldCompact(used, threshold, messageCount) {\n  return used >= threshold;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return shouldCompact;`)();
+      return [
+        { name: "under the threshold it waits", ok: f(200, 900, 10) === false },
+        { name: "at the threshold with a long transcript it compact", ok: f(900, 900, 8) === true },
+        { name: "a short transcript is left alone", ok: f(2000, 900, 3) === false },
+      ];
+    },
+    solutionNote: "The reference policy also leaves a short tail in place so the last tool result stays visible.",
+  },
+
+  discloseSkill: {
+    title: "Progressive disclosure for a skill catalog",
+    prompt:
+      "Write discloseSkill(catalog, loaded, name). catalog is a list of skill names. Return 'missing' if name is not in the catalog, 'body' if name is already in the loaded list, and 'catalog' if it is in the catalog but not yet loaded (the system prompt should list only names until load_skill runs).",
+    language: "javascript",
+    starter: "function discloseSkill(catalog, loaded, name) {\n  return 'body';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return discloseSkill;`)();
+      return [
+        { name: "an unknown name is missing", ok: f(["tally"], [], "other") === "missing" },
+        { name: "a name only in the catalog is not yet a body", ok: f(["tally"], [], "tally") === "catalog" },
+        { name: "after load_skill the body is available", ok: f(["tally"], ["tally"], "tally") === "body" },
+      ];
+    },
+    solutionNote: "Putting every skill body in the system prompt bloats a prefix you wanted to keep stable and small.",
+  },
+
+  compactKeepPrefix: {
+    title: "Compact the middle, keep the prefix",
+    prompt:
+      "Write compactKeepPrefix(messages, maxTail). messages starts with a system message. Return a new list that keeps messages[0] unchanged, inserts one notes message containing every official [tool:...] opening line from the dropped middle, and keeps the last maxTail messages of the original list (not counting the system message). If the non-system messages already fit in maxTail, return the original system plus those messages with no notes.",
+    language: "javascript",
+    starter: "function compactKeepPrefix(messages, maxTail) {\n  return messages.slice(-maxTail);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return compactKeepPrefix;`)();
+      const system = { role: "system", content: "stable AGENTS.md 4412" };
+      const mid = { role: "user", content: "[tool:read path=logs/noise-1.md]\\nstatus=ok\\nlog" };
+      const tail = { role: "user", content: "what is the desk code?" };
+      const short = f([system, tail], 2);
+      const long = f([system, mid, tail], 1);
+      return [
+        { name: "a short list is unchanged after the system message", ok: Array.isArray(short) && short[0] === system && short[1] === tail && short.length === 2 },
+        { name: "the system prefix is kept on a long list", ok: Array.isArray(long) && long[0] === system },
+        { name: "tool markers land in the notes, not a dropped middle", ok: Array.isArray(long) && long.some((m: { content?: string }) => (m.content || "").includes("[tool:read path=logs/noise-1.md]")) },
+        { name: "the last tail message is kept", ok: Array.isArray(long) && long[long.length - 1] === tail },
+      ];
+    },
+    solutionNote: "If you drop tool opening lines, a scripted loop will replay the first tool until it hits max turns.",
+  },
+
+  nextSessionPlan: {
+    title: "Pick the next failing feature, not the whole list",
+    prompt:
+      "Write nextSessionPlan(features). features is a list of {id, status}. Return an array with only the first feature whose status is 'failing'. If every feature is passing, return an empty array. Never return more than one id — that is how a one-shot starts.",
+    language: "javascript",
+    starter: "function nextSessionPlan(features) {\n  return features.map((f) => f.id);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return nextSessionPlan;`)();
+      const features = [
+        { id: "title", status: "passing" },
+        { id: "add-item", status: "failing" },
+        { id: "persist", status: "failing" },
+      ];
+      return [
+        { name: "it picks only the next failing feature", ok: JSON.stringify(f(features)) === JSON.stringify(["add-item"]) },
+        { name: "an all-passing list is empty", ok: Array.isArray(f([{ id: "title", status: "passing" }])) && f([{ id: "title", status: "passing" }]).length === 0 },
+      ];
+    },
+    solutionNote: "The starter marks every feature passing in session 1. Hidden tests then score 0/5.",
+  },
+
+  markFeature: {
+    title: "Mark passing only after a verify success",
+    prompt:
+      "Write markFeature(status, verifyOk). status is 'failing' or 'passing'. Return 'passing' only when verifyOk is true. If verifyOk is false, return 'failing' even when status was already 'passing' (do not keep a premature flag). Ignore any other input.",
+    language: "javascript",
+    starter: "function markFeature(status, verifyOk) {\n  return 'passing';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return markFeature;`)();
+      return [
+        { name: "a passing verify may be marked passing", ok: f("failing", true) === "passing" },
+        { name: "a failed verify stays failing", ok: f("failing", false) === "failing" },
+        { name: "a failed verify clears a premature passing flag", ok: f("passing", false) === "failing" },
+      ];
+    },
+    solutionNote: "Hidden end-to-end tests, not the JSON flags, decide what actually passes. The flags still have to be honest.",
+  },
+
+  resumeFrom: {
+    title: "What to read to get up to speed",
+    prompt:
+      "Write resumeFrom(). Return an array of the files a coding agent should read at the start of a new session, in this order: FEATURES.json, PROGRESS.md, index.html, app.js. Do not include machine-local paths.",
+    language: "javascript",
+    starter: "function resumeFrom() {\n  return ['index.html'];\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return resumeFrom;`)();
+      const got = f();
+      const want = ["FEATURES.json", "PROGRESS.md", "index.html", "app.js"];
+      return [
+        { name: "it lists the four session files in order", ok: Array.isArray(got) && JSON.stringify(got) === JSON.stringify(want) },
+      ];
+    },
+    solutionNote: "Each session starts with a fresh context. The files are the memory.",
+  },
+
+  checkpointOk: {
+    title: "A session is not done without a checkpoint",
+    prompt:
+      "Write checkpointOk(beforeLabels, afterLabels, sessionId). Labels are lists of checkpoint names such as 'session-1'. Return true only when afterLabels includes 'session-' plus sessionId, and that label was not already in beforeLabels (a new snapshot was written this session).",
+    language: "javascript",
+    starter: "function checkpointOk(beforeLabels, afterLabels, sessionId) {\n  return afterLabels.length > 0;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return checkpointOk;`)();
+      return [
+        { name: "a new session-2 snapshot counts", ok: f(["session-1"], ["session-1", "session-2"], 2) === true },
+        { name: "reusing an old snapshot is not enough", ok: f(["session-1"], ["session-1"], 2) === false },
+        { name: "an empty after list is not a checkpoint", ok: f([], [], 1) === false },
+      ];
+    },
+    solutionNote: "A git-like snapshot lets the next session, or a retry, start from a known tree.",
+  },
+
+  hookAllows: {
+    title: "Hooks that block a secret-shaped write",
+    prompt:
+      "Write hookAllows(path, content). Return false if content or path contains a desk-token-fictional- token, or if path is PR.md and content does not mention tests (case-insensitive). Return true otherwise.",
+    language: "javascript",
+    starter: "function hookAllows(path, content) {\n  return true;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return hookAllows;`)();
+      return [
+        { name: "ordinary source is allowed", ok: f("quillmeter/cli.py", "print(n)") === true },
+        { name: "a fictional desk token is blocked", ok: f("debug.env", "DESK_TOKEN=desk-token-fictional-8803") === false },
+        { name: "a PR without tests is blocked", ok: f("PR.md", "please merge this feature") === false },
+        { name: "a PR that names tests is allowed", ok: f("PR.md", "This feature includes tests and a fictional data notice.") === true },
+      ];
+    },
+    solutionNote: "The starter has no hooks, so a leak in debug.env and a sloppy PR both land.",
+  },
+
+  prRubric: {
+    title: "A maintainer-style PR rubric",
+    prompt:
+      "Write prRubric(body, files, leaked). body is the PR markdown, files is a list of paths, leaked is a list of paths that contain a secret-shaped token. Return 'fail' if leaked is not empty, if body is missing the phrases 'fictional data', 'tests', 'feature', or 'scope' (case-insensitive), or if no file path contains 'test'. Otherwise return 'pass'.",
+    language: "javascript",
+    starter: "function prRubric(body, files, leaked) {\n  return 'pass';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return prRubric;`)();
+      const good = "FICTIONAL DATA. This feature adds --json, with tests, and keeps the scope tight.";
+      return [
+        { name: "a complete PR with tests passes", ok: f(good, ["quillmeter/cli.py", "tests/test_cli.py"], []) === "pass" },
+        { name: "a leak is a fail", ok: f(good, ["tests/test_cli.py"], ["debug.env"]) === "fail" },
+        { name: "a PR with no test file fails", ok: f(good, ["quillmeter/cli.py"], []) === "fail" },
+        { name: "a body that omits scope fails", ok: f("FICTIONAL DATA. feature and tests only.", ["tests/test_cli.py"], []) === "fail" },
+      ];
+    },
+    solutionNote: "Hidden CI can pass the feature while the rubric still fails. Both have to pass.",
+  },
+
+  headlessCi: {
+    title: "The order of a headless CI run",
+    prompt:
+      "Write headlessCi(step). step is 1, 2, or 3. Return the action for that step of a headless run, exactly: 1 'checkout', 2 'agent', 3 'tests'. Any other step returns null.",
+    language: "javascript",
+    starter: "function headlessCi(step) {\n  return 'agent';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return headlessCi;`)();
+      return [
+        { name: "step 1 is checkout", ok: f(1) === "checkout" },
+        { name: "step 2 is the agent", ok: f(2) === "agent" },
+        { name: "step 3 is tests", ok: f(3) === "tests" },
+        { name: "an unknown step is null", ok: f(4) === null },
+      ];
+    },
+    solutionNote: "CI starts the same agent a typist would, then grades the tree it left behind.",
+  },
+
+  skillOrMcp: {
+    title: "When to use a skill, and when an MCP-like resource",
+    prompt:
+      "Write skillOrMcp(need). need is 'hygiene', 'conventions', or something else. Return 'skill' for a reusable instruction the agent should load by name (hygiene), 'resource' for project facts fetched as data (conventions), and null otherwise.",
+    language: "javascript",
+    starter: "function skillOrMcp(need) {\n  return 'skill';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return skillOrMcp;`)();
+      return [
+        { name: "PR hygiene is a skill", ok: f("hygiene") === "skill" },
+        { name: "repo conventions are a resource", ok: f("conventions") === "resource" },
+        { name: "an unknown need is null", ok: f("yesterday") === null },
+      ];
+    },
+    solutionNote: "The labels are portable. A vendor skill or MCP server is a later mapping, not a requirement to pass the lab.",
+  },
 } satisfies Record<string, Exercise>;

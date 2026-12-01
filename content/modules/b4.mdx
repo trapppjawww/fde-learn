@@ -1,0 +1,43 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "b4-v1 · fictional Lantern Board / Ribbon Board only (reserved .example emails, 555-010 phones). Deterministic stub and a local Node toy browser ($0, no Playwright cloud). Practice: reference 5/5 hidden e2e in 5 sessions, 2843 lab tokens, 45 turns, not a one-shot. Starter marks every feature passing in session 1 and scores 0/5. Sealed holdout: reference 5/5 in 5 sessions, 2843 lab tokens, 45 turns. Optional write-up-reading agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "b4", tag: "b4-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: initializer and coding sessions, failing feature lists, progress and checkpoints, local toy-browser e2e; session, verify, resume and checkpoint exercises; lab b4-v1 (five sessions, hidden end-to-end tests)." },
+  ],
+};
+
+A long-running agent has to **make progress across many context windows** without one-shotting the project, marking features passing it has not verified, or forgetting where it stopped. This module is how you **separate an initializer from a coding agent**, how you **keep a feature list in JSON marked failing**, and how **hidden end-to-end tests** decide what actually works.
+
+The lab is a fictional tiny web app built over **five sessions**. The graded path is local and **$0**. The "browser" is a Node toy on the same machine — not Playwright Cloud, not a paid device farm. Emails use reserved `.example` domains. There is no real product and no real personal data.
+
+## 1. Initializer, coding agent, and a failing list
+
+The official initializer leaves a skeleton (`index.html`, `app.js`), a `FEATURES.json` in which every feature is **failing**, and a `PROGRESS.md`. It does not implement the app. The coding agent, in a later session, has to get up to speed from those files — each session starts with a fresh model context, the same way a new chat would.
+
+The five features are ordinary product work: a title, adding an item, persisting to `localStorage`, marking an item complete, and a filter. The starter policy marks every feature passing in session 1 and ships nothing. Hidden tests score that run **0/5**.
+
+<CodeExercise id="nextSessionPlan" />
+
+## 2. Verify, then mark. Checkpoint, then stop.
+
+A feature may move from `failing` to `passing` only after the local `verify` tool succeeds for that feature. Verify is end-to-end in the toy browser, not a regex over the JSON. After a passing feature, the agent writes `PROGRESS.md` and a git-like **checkpoint** (a snapshot of the workspace). Premature completion is marking the list green without that evidence.
+
+<CodeExercise id="markFeature" />
+
+## 3. Getting up to speed, and what "done" means
+
+At the start of a session the useful reads are `FEATURES.json`, `PROGRESS.md`, and the current app files. The last checkpoint is there if a session has to be retried. The assessment does not trust the flags: a **hidden** end-to-end suite runs after session 5 and scores the app that is actually on disk.
+
+On the practice app **Lantern Board**, the reference policy scores **5/5 hidden e2e in 5 sessions, 2843 lab tokens, 45 turns**, and it is not a one-shot. The starter is **0/5**.
+
+<CodeExercise id="resumeFrom" />
+
+<CodeExercise id="checkpointOk" />
+
+## 4. The lab
+
+In [lab b4](https://github.com/trapppjawww/fde-labs/tree/main/labs/b4) you write `run_session` in `starter/policy.py`. The practice app is **Lantern Board** at the fictional firm Moss & Wick. The sealed holdout is **Ribbon Board** at Pale Cinder Shop. The toy browser understands a small documented DOM (`#title`, `#item-text`, `#add-item`, `#item-list`, `#filter-all` / `active` / `done`, `localStorage`).
+
+Practice: reference **5/5 in 5 sessions, 2843 lab tokens**. Holdout: reference **5/5 in 5 sessions, 2843 lab tokens**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. Hosted-model scores were not collected. Verified locally (CI pending).
