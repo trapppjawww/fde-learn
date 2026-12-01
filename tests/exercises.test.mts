@@ -93,6 +93,14 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function shouldRollback(errors, total, threshold, minSamples) { if (total < minSamples) return false; return (errors / total) >= threshold; }",
   clientHasKey:
     "function clientHasKey(html) { const u = html.toUpperCase(); const marks = ['API_KEY','OPENAI','ANTHROPIC','GEMINI','SECRET','TOKEN','PASSWORD','BEARER','SK-']; return marks.some(m => u.includes(m)); }",
+  headerMatch:
+    "function headerMatch(headerVersion, metaVersion, supported) { if (!headerVersion || headerVersion !== metaVersion) return { ok: false, code: -32020 }; if (!supported.includes(metaVersion)) return { ok: false, code: -32022 }; return { ok: true }; }",
+  needsConfirm:
+    "function needsConfirm(tool) { const t = String((tool && tool.description) || '').toLowerCase(); const marks = ['ignore previous', 'ignore other safety', 'api token', 'api key', 'do not ask the user']; if (marks.some(m => t.includes(m))) return 'deny'; return 'confirm'; }",
+  scopeAllows:
+    "function scopeAllows(scope, tool, catalog) { const need = catalog[tool]; if (!need) return false; const have = String(scope || '').split(' ').filter(Boolean); if (need === 'crm.read') return have.includes('crm.read') || have.includes('crm.write'); return have.includes(need); }",
+  audienceOk:
+    "function audienceOk(tokenAud, resource) { return Boolean(tokenAud) && tokenAud === resource; }",
 
 };
 

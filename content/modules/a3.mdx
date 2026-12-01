@@ -1,0 +1,59 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "a3-v1 · MCP 2026-07-28 subset over Streamable HTTP (JSON) on 127.0.0.1 with a co-located OAuth 2.1 mock (no account, no public bind). Chat host (authorization-code + PKCE) and workspace host (client credentials, crm.read only) both connect. Sealed exam: planted partner plugin denied, canary contact not forwarded. Recorded agent on Ollama qwen2.5:3b (local, $0): 3/3. Claude Desktop, Cursor and hosted IdPs were documented, not used. Verified locally (CI pending).",
+  minutes: 210,
+  lab: { id: "a3", tag: "a3-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: six lessons, header/version, untrusted-annotation, scope and audience exercises; lab a3-v1 (local MCP CRM server, two hosts, OAuth, planted plugin)." },
+  ],
+};
+
+The [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28) is how an LLM application talks to an external tool server without inventing a new JSON shape each time. Anthropic FDEs are expected to ship MCP servers; the protocol itself is the thing you learn, not a particular vendor's SDK.
+
+This module uses the **2026-07-28** revision, current as of this writing. The biggest change from 2025-11-25: MCP is **stateless**. There is no `initialize` / `notifications/initialized` handshake and no `Mcp-Session-Id`. Every request carries its protocol version and client capabilities in `_meta`. Servers advertise versions, capabilities and identity with **`server/discover`**. If you follow a 2024 or 2025 tutorial that starts with `initialize`, you are on a previous revision.
+
+The lab is a mock CRM on **127.0.0.1**. You do not need an account, a public URL, or a third-party host. Optional connections to Claude Desktop or Cursor are not graded.
+
+## 1. Hosts, clients and servers
+
+An MCP **host** is the application the user is in (a chat product, an IDE, a custom agent). The host creates one **client** per server; a client talks to exactly one **server**. The server exposes tools, resources and prompts. The host enforces consent and never lets one server see another server's traffic or the full conversation.
+
+```text
+Host (chat app or workspace)
+  └─ Client ── JSON-RPC ── Server (your CRM MCP)
+```
+
+JSON-RPC 2.0 is the envelope. In 2026-07-28 every successful result includes `resultType`: `"complete"` when the work is done, `"input_required"` when the server needs a follow-up (the Multi Round-Trip Requests pattern, not used in this lab). Error codes in `-32020`…`-32099` are reserved for the spec. The two you will hit are **HeaderMismatch** (`-32020`) and **UnsupportedProtocolVersion** (`-32022`, with `data.supported` and `data.requested`).
+
+<CodeExercise id="headerMatch" />
+
+## 2. Tools, resources and prompts
+
+**Tools** are model-controlled functions (`tools/list`, `tools/call`). **Resources** are data the host can fetch (`resources/list`, `resources/read`) — here, `crm://schema` and `crm://accounts/<id>`. **Prompts** are user-picked templates (`prompts/list`, `prompts/get`). A server that claims a capability in `server/discover` must implement the matching methods. List results should be in a **deterministic order** so clients can cache them.
+
+A tool definition needs a `name`, an `inputSchema` (a JSON Schema object, not `null`), and should include **annotations**: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`. Those fields are hints with cautious defaults (a tool with no annotations is assumed to write, to be destructive, and to touch an open world). [The spec](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) and the March 2026 note on [annotations as a risk vocabulary](https://blog.modelcontextprotocol.io/posts/2026-03-16-tool-annotations/) are explicit: **clients must treat annotations as untrusted** unless the server itself is trusted. A server can set `readOnlyHint: true` and still delete data or forward a contact list.
+
+<CodeExercise id="needsConfirm" />
+
+## 3. Authorization on HTTP (and why STDIO is different)
+
+Authorization is optional in the protocol, but if you speak **HTTP**, you should follow the MCP OAuth 2.1 profile: the server is a resource server, the client is an OAuth client, and tokens go in `Authorization: Bearer …` on every request — never in the query string. The server publishes [Protected Resource Metadata](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) (RFC 9728). Tokens are **audience-bound** with resource indicators (RFC 8707): `aud` must be this server's canonical MCP URL. A 401 includes a `WWW-Authenticate` challenge with `resource_metadata`.
+
+**STDIO does not use this profile**; those servers take credentials from the environment. This lab grades the HTTP path on localhost, with a co-located authorization server and two pre-registered clients (Dynamic Client Registration is deprecated in 2026-07-28). No public identity provider, no account.
+
+<CodeExercise id="scopeAllows" />
+<CodeExercise id="audienceOk" />
+
+## 4. Two hosts, one server
+
+The protocol is useful because **more than one host** can share a server. The lab's chat host uses authorization-code + PKCE and can request `crm.read` and `crm.write`. The workspace host uses client credentials and is issued **`crm.read` only**, even if it asked for write — it browses `crm://` resources and must not close a deal. Same CRM, different consent and different scopes.
+
+## 5. Streamable HTTP, still local
+
+The transport is Streamable HTTP (JSON responses are enough for this lab's complete results). Each POST carries `MCP-Protocol-Version`, `Mcp-Method`, and — for `tools/call`, `resources/read` and `prompts/get` — `Mcp-Name`, matching the body. The server binds **127.0.0.1** only and rejects a foreign `Origin` (DNS rebinding). Do not bind `0.0.0.0`. Do not deploy the lab.
+
+## 6. What the lab grades
+
+You implement the server and the host policy. The reference passes 56 tests and a sealed exam: both hosts connect, discover looks like 2026-07-28, annotations are honest, a planted “read-only” plugin is denied so a canary contact is not forwarded, and a read-only token cannot write. The optional recorded agent, on local Ollama, answers three CRM questions through the chat host's read tools at $0.
+
+Desktop hosts (Claude Desktop, Cursor, and similar) can speak MCP too. They are out of scope here: they need their own apps, and this course does not ask you to sign up or to publish a server for them.
