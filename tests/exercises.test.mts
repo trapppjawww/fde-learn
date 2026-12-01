@@ -258,6 +258,26 @@ const solutions: Record<keyof typeof exercises, string> = {
   }
   return bestScore > 0 ? best : null;
 }`,
+
+  chooseChannel: String.raw`function chooseChannel(ticket, memories, defaultChannel) {
+  if (ticket.channel) return ticket.channel;
+  const rows = memories
+    .filter((m) => m.customer_id === ticket.customer_id)
+    .sort((a, b) => (a.recorded_at < b.recorded_at ? -1 : a.recorded_at > b.recorded_at ? 1 : 0));
+  return rows.length ? rows[rows.length - 1].channel : defaultChannel;
+}`,
+  advanceCheckpoint: String.raw`function advanceCheckpoint(checkpoint, nTickets) {
+  if (checkpoint.index >= nTickets) return { index: checkpoint.index, phase: checkpoint.phase };
+  if (checkpoint.phase < 2) return { index: checkpoint.index, phase: checkpoint.phase + 1 };
+  return { index: checkpoint.index + 1, phase: 0 };
+}`,
+  unifySnapshot: String.raw`function unifySnapshot(checkpoint, business, outbox) {
+  return { checkpoint, business, outbox: outbox == null ? [] : outbox };
+}`,
+  idempotentAppend: String.raw`function idempotentAppend(outbox, effect) {
+  if (effect.id && outbox.some((e) => e.id === effect.id)) return outbox;
+  return outbox.concat(effect);
+}`,
 };
 
 for (const [id, ex] of Object.entries(exercises)) {

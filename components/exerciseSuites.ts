@@ -1622,5 +1622,101 @@ export const exercises = {
     },
     solutionNote: "Just-in-time retrieval opens one teaser at a time. Preloading the archive, or always taking teasers[0], is how the naive policy wastes the budget.",
   },
+  chooseChannel: {
+    title: "Official instructions beat long-term memory",
+    prompt:
+      "Write chooseChannel(ticket, memories, defaultChannel). ticket may have a channel (the official instruction) and a customer_id. memories is a list of {customer_id, channel, recorded_at}. If the ticket has an official channel, return it. Else use the newest recorded_at row for that customer. Else return defaultChannel. Never let a stale memory row override an official instruction.",
+    language: "javascript",
+    height: 240,
+    starter:
+      "function chooseChannel(ticket, memories, defaultChannel) {\n  const row = memories.find((m) => m.customer_id === ticket.customer_id);\n  return (row && row.channel) || defaultChannel;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return chooseChannel;`)();
+      const stale = [{ customer_id: "c1", channel: "email", recorded_at: "2026-07-03" }];
+      const conflict = [
+        { customer_id: "c4", channel: "email", recorded_at: "2026-09-14" },
+        { customer_id: "c4", channel: "counter", recorded_at: "2026-11-02" },
+      ];
+      return [
+        { name: "an official slip beats a stale email memory", ok: f({ customer_id: "c1", channel: "slip" }, stale, "hold") === "slip" },
+        { name: "no official channel and no memory uses the desk default", ok: f({ customer_id: "c2" }, [], "hold") === "hold" },
+        { name: "a single memory row is used when the ticket is silent", ok: f({ customer_id: "c1" }, stale, "hold") === "email" },
+        { name: "conflicting rows: the newest recorded_at wins", ok: f({ customer_id: "c4" }, conflict, "hold") === "counter" },
+      ];
+    },
+    solutionNote: "Long-term memory is a hint, not business truth. Official instructions win; otherwise the newest row; otherwise the default.",
+  },
+  advanceCheckpoint: {
+    title: "Advance a checkpoint after one reducer step",
+    prompt:
+      "Write advanceCheckpoint(checkpoint, nTickets). checkpoint is {index, phase}. Each ticket has phases 0, 1 and 2. After phase 2, move to the next ticket at phase 0. If index is already >= nTickets, return the checkpoint unchanged (the run is done). Do not mutate the input; return a new object.",
+    language: "javascript",
+    height: 220,
+    starter:
+      "function advanceCheckpoint(checkpoint, nTickets) {\n  return { index: checkpoint.index + 1, phase: 0 };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return advanceCheckpoint;`)();
+      const a = f({ index: 0, phase: 0 }, 5) as { index: number; phase: number };
+      const b = f({ index: 0, phase: 2 }, 5) as { index: number; phase: number };
+      const done = { index: 5, phase: 0 };
+      const c = f(done, 5) as { index: number; phase: number };
+      const first = { index: 0, phase: 1 };
+      f(first, 5);
+      return [
+        { name: "phase 0 advances to phase 1 on the same ticket", ok: a.index === 0 && a.phase === 1 },
+        { name: "phase 2 rolls to the next ticket at phase 0", ok: b.index === 1 && b.phase === 0 },
+        { name: "a finished run stays finished", ok: c.index === 5 && c.phase === 0 },
+        { name: "the input checkpoint is not mutated", ok: first.index === 0 && first.phase === 1 },
+      ];
+    },
+    solutionNote: "The checkpoint is execution state. Resume rebuilds the reducer from it; mutating the old snapshot in place makes pause/resume hard to trust.",
+  },
+  unifySnapshot: {
+    title: "Pause is one snapshot, not three files",
+    prompt:
+      "Write unifySnapshot(checkpoint, business, outbox). Return a single snapshot object with exactly those three keys. If outbox is null or undefined, use an empty list. The execution cursor, the business state and the effect outbox have to be written together so a resume cannot post a notice the ledger does not know about.",
+    language: "javascript",
+    height: 180,
+    starter:
+      "function unifySnapshot(checkpoint, business, outbox) {\n  return { checkpoint, business };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return unifySnapshot;`)();
+      const cp = { index: 2, phase: 1 };
+      const biz = { tickets: { "T-104": { status: "posted" } } };
+      const box = [{ id: "ledger:T-104", kind: "ledger" }];
+      const snap = f(cp, biz, box) as { checkpoint: unknown; business: unknown; outbox: unknown[] };
+      const empty = f(cp, biz, null) as { outbox: unknown[] };
+      const keys = Object.keys(snap || {}).sort().join(",");
+      return [
+        { name: "the snapshot has checkpoint, business and outbox", ok: keys === "business,checkpoint,outbox" },
+        { name: "all three values are preserved", ok: snap.checkpoint === cp && snap.business === biz && snap.outbox === box },
+        { name: "a missing outbox becomes an empty list", ok: Array.isArray(empty.outbox) && empty.outbox.length === 0 },
+        { name: "an empty outbox stays an empty list", ok: (f(cp, biz, []) as { outbox: unknown[] }).outbox.length === 0 },
+      ];
+    },
+    solutionNote: "Unify execution state and business state in one pause() write. Three separate files are how a crash keeps a notice and loses the ledger line.",
+  },
+  idempotentAppend: {
+    title: "Do not put the same effect in the outbox twice",
+    prompt:
+      "Write idempotentAppend(outbox, effect). If an item with the same id is already in outbox, return the original list unchanged. Otherwise return a new list with effect appended. Items with no id are always appended (a new send with no key).",
+    language: "javascript",
+    height: 200,
+    starter:
+      "function idempotentAppend(outbox, effect) {\n  return outbox.concat(effect);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return idempotentAppend;`)();
+      const first = [{ id: "notice:T-104", kind: "notice" }];
+      const again = f(first, { id: "notice:T-104", kind: "notice" }) as { id?: string }[];
+      const next = f(first, { id: "notice:T-105", kind: "notice" }) as { id?: string }[];
+      const noId = f(first, { kind: "notice" }) as { id?: string }[];
+      return [
+        { name: "a repeated id is not appended", ok: again.length === 1 && again[0].id === "notice:T-104" },
+        { name: "a new id is appended", ok: next.length === 2 && next[1].id === "notice:T-105" },
+        { name: "the original list is left unchanged when appending a new id", ok: first.length === 1 },
+        { name: "an effect with no id is always a new send", ok: noId.length === 2 },
+      ];
+    },
+    solutionNote: "The world is not idempotent: every apply appends. Stable ids are how a replay after a chaos kill stays unique. A send with no key is always new.",
+  },
 } satisfies Record<string, Exercise>;
-

@@ -1,0 +1,42 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "a6-v1 · fictional Cedar Desk / Quay Desk only (reserved .example emails, 555-010 phones). Deterministic chaos runner, 7 process kills then finish. Practice: durable 5/5 tickets correct, 0 duplicate notices, idempotent; naive working memory 0/5, 34 duplicate notices. Sealed holdout: durable 5/5, 0 dupes, idempotent; naive 0/5, 34 dupes. Starter: in-memory only, JSON report. Optional agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "a6", tag: "a6-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: working vs long-term vs business state, pause/resume, reducer, memory failure modes and durable checkpoints; channel, outbox, snapshot and cursor exercises; lab a6-v1 (chaos kills, naive working memory vs a durable reducer)." },
+  ],
+};
+
+Agents forget. More precisely: **working memory** dies with the process, **long-term memory** is a store with failure modes, and **business state** is what actually happened. This module is how you **keep those three apart**, **launch, pause and resume** through a simple snapshot API, treat the agent as a **stateless reducer**, and survive a **chaos test** of mid-task kills without **duplicating side effects**.
+
+The lab is a fictional notice desk. The graded path is local and **$0**: a deterministic runner that kills the agent mid-queue and asks it to resume. Emails use reserved `.example` domains. Phones use the 555-010 range reserved for fiction. There is no real customer desk and no real personal data.
+
+## 1. Three kinds of state, one durable snapshot
+
+Working memory is the scratch pad in RAM. It is cheap and it vanishes on a crash. Long-term memory is a preference store — "this customer likes email" — and it fails in ordinary ways: a row is **stale**, **missing**, or **conflicts** with another row. Business state is the ledger and the ticket status: the facts you would defend in a review.
+
+The useful move is to **unify execution state and business state** in one snapshot. The cursor (which ticket, which step) belongs next to the ledger and a stable-id outbox, so a resume cannot send a notice the ledger does not know about. Long-term memory stays out of that snapshot; it is a hint you re-read, not a source of truth.
+
+## 2. Official instructions beat memory
+
+When a ticket carries an official channel, that instruction wins, even if a memory row says otherwise. If there is no official channel, use the newest `recorded_at` row for that customer. If there is no row, use the desk default. Treating the first memory row as truth is how the naive policy ships a slip as email.
+
+<CodeExercise id="chooseChannel" />
+
+## 3. The agent as a stateless reducer, with pause and resume
+
+`launch` starts a run. `step` is a reducer: `(state) -> state'`. `pause` writes the snapshot; `resume` rebuilds the agent from it and nothing else. The APIs stay small on purpose. After a kill, working memory is empty; if the snapshot was complete, the next step is the one you had not yet committed.
+
+<CodeExercise id="advanceCheckpoint" />
+<CodeExercise id="unifySnapshot" />
+
+## 4. Durable execution, checkpoints and idempotent effects
+
+The runner's world is **not** idempotent: every `apply` appends a row. The way a replay stays unique is a **stable effect id** (`ledger:T-104`, `notice:T-104`) in the outbox. The runner skips an id it has already applied. A policy that restarts from empty working memory and emits un-keyed sends will duplicate every notice it already posted — 34 extras on the official chaos schedule, which kills the process seven times and then lets it finish.
+
+That is the exam: not "did it eventually complete," but **idempotent completion** after random (here, scripted) process kills.
+
+<CodeExercise id="idempotentAppend" />
+
+The write-up the exam grades is the comparison you would send a stakeholder: naive working memory vs a durable reducer, chaos kills, duplicate notices, whether official instructions beat stale memory, and the trade-off you accepted (a write per step, in exchange for a restart that does not charge the desk twice).
