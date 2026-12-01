@@ -1,6 +1,6 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "d4-v1 · deterministic completers priced from pricing.json (Research, 2026-12-01; gpt-6-luna $0.10/$0.50, gpt-6.1-terra $1.00/$5.00 per 1M tokens). Practice: cost cut 52.8% ($0.004652 → $0.002195), 24/24, wall 2655 → 1857 ms measured on this box (80 ms simulated tool waits; no hosted API). Sealed holdout: cost cut 53.4% ($0.002192 → $0.001022), 12/12. Starter: 0% cut, JSON report, alarm does not trip. Optional agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified on GitHub Actions 2026-12-01 (recorded, Python 3.10 and 3.12).",
+  verifiedWith: "d4-v1 · deterministic completers priced from pricing.json (Research, 2026-12-01; gpt-6-luna $0.10/$0.50, gpt-6.1-terra $1.00/$5.00 per 1M tokens). Practice: cost cut 52.8% ($0.004652 → $0.002195), 24/24, wall 2655 → 1857 ms measured on this box (80 ms simulated tool waits; no hosted API). Sealed holdout: cost cut 53.4% ($0.002192 → $0.001022), 12/12. Starter: 0% cut, JSON report, alarm does not trip. Optional agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Hosted :free reference on OpenRouter baidu/ernie-5.5-flash-preview:free (2026-12-01, $0): 2/2 on the same two write-up tasks. Hosted runs used a higher output cap (reference_max_tokens 512) so the reasoning model could emit a visible label; local qwen gold is unchanged. Verified on GitHub Actions 2026-12-01 (recorded, Python 3.10 and 3.12).",
   minutes: 180,
   lab: { id: "d4", tag: "d4-v1" },
   changelog: [
