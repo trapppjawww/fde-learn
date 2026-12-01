@@ -1,0 +1,148 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "e1-v1 · local mock Zendesk-style and Salesforce-style APIs with scripted faults, reference passes 58 tests and 5 sealed fault plans; agent step recorded on Ollama qwen2.5:3b; verified locally (CI pending) · Zendesk and Salesforce API docs checked 2026-12-01",
+  minutes: 240,
+  lab: { id: "e1", tag: "e1-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: four lessons, retry-decision, backoff and safe-pagination exercises, lab e1-v1 (helpdesk-to-CRM sync under throttling, timeouts, lost writes, expiring tokens, a daily limit and wrong docs)." },
+  ],
+};
+
+An agent is only as useful as the systems it can read and change, and in a customer deployment those systems are
+the customer's: their CRM, their ticketing tool, their document store, their warehouse. Most of an FDE's integration
+time goes into making those calls reliable, not making them at all. The happy path takes an afternoon. Throttling,
+timeouts, tokens that expire mid-run, quotas and docs that are out of date take the rest of the week.
+
+**The lab:** every escalated ticket in a Zendesk-style helpdesk must become exactly one Case in a Salesforce-style CRM.
+Both APIs run locally as mocks that copy the real products' documented behaviour, including their failure modes.
+You start from a connector written straight from the vendor docs.
+
+## 1. OAuth and service accounts
+
+Integrations run without a person at the keyboard, so they authenticate as an **integration identity**, not as you.
+
+- **API tokens** (Zendesk-style): a long-lived secret sent on every request. Simple, but whoever holds it has its full
+  access until someone revokes it.
+- **OAuth 2.0 client credentials** (Salesforce-style): the app trades a client id and secret for a short-lived access
+  token at `POST /services/oauth2/token`. Salesforce runs every call as a configured **run-as integration user**, and
+  this flow returns **no refresh token**: when a call fails with `401 INVALID_SESSION_ID`, request a new token and retry
+  once. If the retry fails too, stop and report it.
+- **Least privilege**: the integration user gets exactly the objects and fields the sync touches. Salesforce recommends
+  a run-as user with the *API Only User* permission for this flow. If the token leaks, the damage stops at what that user can do.
+
+```python
+def _auth_header(self):
+    if self._token is None:
+        self._token = self._fetch_token()      # once, then reuse
+    return {"Authorization": f"Bearer {self._token}"}
+
+def call(self, method, path, **kw):
+    try:
+        return self.http.request(method, API + path, **kw)
+    except ApiError as e:
+        if e.status == 401 and e.code == "INVALID_SESSION_ID":
+            self._token = None                 # expired: one fresh token, one retry
+            return self.http.request(method, API + path, **kw)
+        raise
+```
+
+The docs-driven starter fetches a new token **before every call**. That works, but it doubles your request count and
+sends the client secret over the wire far more often than needed.
+
+## 2. Flaky APIs and bad docs
+
+Treat the vendor docs as a hypothesis. Then check it: make one request, print the whole response (status, headers,
+body), and compare. The lab's docs are wrong in four places, all copied from real-world drift:
+
+| The docs say | The API does | What the docs-driven code does |
+|---|---|---|
+| `?page=N`, follow `next_page` | cursor: `?page[size]=N`, follow `links.next` while `meta.has_more` | reads 10 of 23 tickets, **silently** |
+| tickets have `requester_email` | tickets have `requester_id`; email is on `/users/{id}.json` | gets an empty email for everyone |
+| Account external ID is `Domain__c` | it's `Email_Domain__c` | gets a 404 that looks like "no such account" |
+| upsert returns `204 No Content` | `201` + `{"id", "created": true}` or `200` + `"created": false` | makes a needless extra GET for the id |
+
+Put together, the starter's first run reports "synced 0, skipped 5" with no error at all.
+
+Zendesk really does recommend cursor pagination over offset (offset requests stop working past 100 pages), and
+Salesforce really did change upsert from 204 to 200/201 in API v46.0. Old docs, blog posts and SDK examples still
+show the old behaviour. Two habits catch most of this:
+
+- **Read the error body, not just the status.** "404 NOT_FOUND: Provided external ID field does not exist" and
+  "404 NOT_FOUND: The requested resource does not exist" mean very different things.
+- **Check counts.** The response said `count: 23` and you processed 10. A sync that reports "done" without checking
+  totals hides missing data until a customer finds it.
+
+<CodeExercise id="safeNextPage" />
+
+## 3. Idempotency and retries
+
+Retrying the wrong request causes more incidents than not retrying. Ask two questions before every retry:
+
+1. **Could it succeed later?** Timeouts, connection errors, `429`, `502`, `503`, `504`: yes. A `400`, `401` (after one
+   token refresh), `403` or `404`: no, and `403 REQUEST_LIMIT_EXCEEDED` in particular won't clear until the daily quota
+   resets. Stop at the first one, report it, and let the next scheduled run continue.
+2. **Is it safe to repeat?** A timeout doesn't mean nothing happened: the server may have written the record and lost the
+   reply (the lab calls this `lost_response`). GET, PUT and DELETE are idempotent by definition. A plain `POST` create
+   isn't: retry it and you get two cases. Make writes idempotent first, then retry them:
+   - **Upsert by external ID**: `PATCH /sobjects/Case/Helpdesk_Ticket_Id__c/103` creates or updates the one case for
+     ticket 103. Run it ten times, you still have one case.
+   - **Idempotency keys**: Zendesk accepts an `Idempotency-Key` header on ticket creation and returns the first response
+     for a repeat (`x-idempotency-lookup: hit`). Keys expire after two hours, and the same key with a different body is
+     a `400`.
+
+How long to wait: if the server sends `Retry-After`, wait exactly that (Zendesk's 429 does). Otherwise use
+**exponential backoff with full jitter**, a random wait between 0 and `min(cap, base × 2^attempt)`, so a hundred
+clients that failed together don't all retry together. Cap the number of attempts and the longest wait.
+
+<CodeExercise id="retryDecision" />
+
+<CodeExercise id="backoffWaits" />
+
+## 4. Building secure connectors
+
+A connector holds credentials to a customer's systems, which makes it a target.
+
+- **Secrets come from the environment** (a gitignored `.env` locally, a secret manager in production) and appear
+  nowhere else: not in code, not in logs, not in error messages, not in `repr()`. The lab's mocks generate random
+  credentials on every run and grade your request log for them.
+- **Log what you need to debug, nothing more:** method, path, status, attempt and wait. Not headers or bodies, and not
+  query values: they carry emails and sometimes tokens. Remember that paths can hold personal data too (an upsert
+  by `Email__c` puts the email in the URL).
+- **Never follow a link to another host with your credentials attached.** Pagination links, redirects and webhook
+  callbacks come from the other side. If `links.next` points somewhere you didn't configure, refuse. The lab plants one.
+- **Validate what comes back** before you write it into another system: a missing id or an unexpected status should fail
+  loudly, not create a half-linked record.
+
+## Step 5: the connector as agent tools
+
+The lab ends by putting your connector behind two read-only tools (A2's rules) and letting a model answer questions
+about escalations. When a connector call fails for good, the tool tells the model what happened and whether retrying
+could help, and the model passes that on instead of guessing. Recorded on Ollama `qwen2.5:3b`, the reference answers all
+six questions, including "the CRM's daily limit is used up". The first version of the helpdesk tool showed raw CRM
+record ids instead of case numbers, and the same model scored 4/6: it read the id as the case number. These results are
+for a local 3B model only.
+
+## Lab: make the docs-driven connector survive
+
+<LabLink id="e1" tag="e1-v1">fde-labs/labs/e1 @ e1-v1</LabLink>
+
+```bash
+python run.py --target solution            # the reference sync: every request listed ($0, all local)
+python run.py                              # yours: the docs-driven starter reads 10 of 23 tickets
+python run.py --plan "slow and lossy"      # under faults
+$EDITOR starter/connector.py starter/sync.py starter/docs_errata.md
+python -m unittest discover -s tests
+python agent.py --show                     # your connector behind two tools (recorded replies)
+python check.py
+```
+
+No model is needed for the connector work, so everything except step 5 runs offline at $0, and step 5 replays
+recordings.
+
+## Assessment
+
+`check.py` runs the lab's tests, checks your docs errata (all four differences), then runs your sync under five
+**sealed** fault plans it hasn't seen: same fault types as the practice plans, different places and combinations. Each
+plan must end with exactly one correct case per open escalation and no duplicates. After the daily limit, exactly one
+request may go out, the run must stop and say why, and a rerun must finish the job. Nothing may go to the foreign host,
+and no secret may appear in your request log.

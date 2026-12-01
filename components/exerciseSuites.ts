@@ -292,6 +292,79 @@ export const exercises = {
     solutionNote: "A 240-minute idle timeout on a 4-core machine burns 16 core-hours per forgotten session. Keep the timeout short.",
   },
 
+  retryDecision: {
+    title: "Retry or not?",
+    prompt:
+      "Write shouldRetry(req, res, attempt, maxAttempts). req = { method, headers }. res = { status, code, timedOut }. Return true only if attempt < maxAttempts AND the failure can succeed later (timedOut, or status 429, 502, 503, 504) AND the request is safe to repeat (method GET, HEAD, PUT, DELETE or OPTIONS, or headers has an 'Idempotency-Key', or req.upsert is true).",
+    language: "javascript",
+    height: 200,
+    starter: "function shouldRetry(req, res, attempt, maxAttempts) {\n  return res.status >= 500 || res.timedOut;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return shouldRetry;`)();
+      const G = { method: "GET", headers: {} }, P = { method: "POST", headers: {} };
+      return [
+        { name: "GET after 503: retry", ok: f(G, { status: 503 }, 1, 4) === true },
+        { name: "GET after a timeout: retry", ok: f(G, { timedOut: true }, 1, 4) === true },
+        { name: "plain POST after a timeout: don't (it may have been created)", ok: f(P, { timedOut: true }, 1, 4) === false },
+        { name: "POST with Idempotency-Key after 503: retry", ok: f({ method: "POST", headers: { "Idempotency-Key": "k1" } }, { status: 503 }, 1, 4) === true },
+        { name: "upsert by external ID after a lost response: retry", ok: f({ method: "PATCH", headers: {}, upsert: true }, { timedOut: true }, 2, 4) === true },
+        { name: "403 REQUEST_LIMIT_EXCEEDED: never", ok: f(G, { status: 403, code: "REQUEST_LIMIT_EXCEEDED" }, 1, 4) === false },
+        { name: "404 or 500: don't", ok: f(G, { status: 404 }, 1, 4) === false && f(G, { status: 500 }, 1, 4) === false },
+        { name: "429 on the last attempt: stop", ok: f(G, { status: 429 }, 4, 4) === false },
+      ];
+    },
+    solutionNote: "Two questions, both must be yes: can it succeed later, and is it safe to send twice? A 500 is often a bug on their side; the lab doesn't retry it.",
+  },
+
+  backoffWaits: {
+    title: "How long to wait",
+    prompt:
+      "Write waitFor(attempt, retryAfter, rand, { base = 0.5, cap = 8, maxRetryAfter = 60 } = {}). attempt counts failures from 1. If retryAfter (seconds, a string from the header) parses as a number >= 0, return it as a number, unless it's above maxRetryAfter: then return null (give up). Otherwise return full jitter: rand() * min(cap, base * 2 ** (attempt - 1)), where rand() returns [0, 1).",
+    language: "javascript",
+    height: 200,
+    starter: "function waitFor(attempt, retryAfter, rand, opts = {}) {\n  return 2 ** attempt;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return waitFor;`)();
+      const half = () => 0.5, one = () => 0.999999;
+      return [
+        { name: "Retry-After wins", ok: f(3, "2", half) === 2 },
+        { name: "Retry-After 0 means now", ok: f(1, "0", half) === 0 },
+        { name: "a huge Retry-After gives up", ok: f(1, "3600", half) === null },
+        { name: "no header: jitter in [0, base·2^(n-1))", ok: f(1, null, half) === 0.25 && f(3, null, half) === 1 },
+        { name: "capped", ok: f(10, null, one) < 8 && f(10, null, one) > 7.9 },
+        { name: "an HTTP-date header falls back to backoff", ok: f(2, "Wed, 21 Oct 2026 07:28:00 GMT", half) === 0.5 },
+        { name: "options respected", ok: f(2, null, half, { base: 1, cap: 1.5 }) === 0.75 },
+      ];
+    },
+    solutionNote: "Full jitter spreads retries out, so clients that failed together don't retry together and knock the API over again.",
+  },
+
+  safeNextPage: {
+    title: "Follow the cursor, safely",
+    prompt:
+      "Write nextUrl(page, baseUrl, seen). page = { meta: { has_more }, links: { next } }. seen is a Set of URLs already fetched. Return null when has_more is false. Otherwise return links.next, but throw an Error if it is missing, already in seen (a loop), or its origin (protocol + host + port) differs from baseUrl's. Use the URL class.",
+    language: "javascript",
+    height: 200,
+    starter: "function nextUrl(page, baseUrl, seen) {\n  return page.links.next;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return nextUrl;`)();
+      const B = "https://acme.zendesk.example";
+      const pg = (more: boolean, next: string | null) => ({ meta: { has_more: more }, links: { next } });
+      const throws = (fn: () => unknown) => { try { fn(); return false; } catch { return true; } };
+      const n1 = `${B}/api/v2/tickets.json?page[size]=10&page[after]=110`;
+      return [
+        { name: "has_more false: done", ok: f(pg(false, n1), B, new Set()) === null },
+        { name: "follows links.next", ok: f(pg(true, n1), B, new Set()) === n1 },
+        { name: "missing next with has_more: error", ok: throws(() => f(pg(true, null), B, new Set())) },
+        { name: "a loop: error", ok: throws(() => f(pg(true, n1), B, new Set([n1]))) },
+        { name: "another host: error", ok: throws(() => f(pg(true, "https://evil.example/api/v2/tickets.json"), B, new Set())) },
+        { name: "same host, other port: error", ok: throws(() => f(pg(true, "https://acme.zendesk.example:8443/x"), B, new Set())) },
+        { name: "http downgrade: error", ok: throws(() => f(pg(true, "http://acme.zendesk.example/x"), B, new Set())) },
+      ];
+    },
+    solutionNote: "Your Authorization header goes wherever you send the request. A pagination link is data from the other side; check it like any other input.",
+  },
+
   costFromLog: {
     title: "Read the cost of a call from your run log",
     prompt:

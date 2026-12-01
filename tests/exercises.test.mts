@@ -23,6 +23,12 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function pinStatus(ref) { if (/@sha256:[0-9a-f]{64}$/.test(ref)) return 'digest'; const last = ref.split('/').pop(); const i = last.indexOf(':'); if (i < 0) return 'floating'; return last.slice(i + 1) === 'latest' ? 'floating' : 'tag'; }",
   codespaceHours:
     "function plan({ quotaCoreHours, cores, sessions }) { const mins = sessions.reduce((s, x) => s + x.activeMin + x.idleTimeoutMin, 0); const used = Math.round(cores * mins / 60 * 100) / 100; return { usedCoreHours: used, leftHours: Math.max(0, Math.floor((quotaCoreHours - used) / cores)) }; }",
+  retryDecision:
+    "function shouldRetry(req, res, attempt, maxAttempts) { if (attempt >= maxAttempts) return false; const later = res.timedOut || [429, 502, 503, 504].includes(res.status); const safe = ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS'].includes(req.method) || 'Idempotency-Key' in (req.headers || {}) || req.upsert === true; return !!(later && safe); }",
+  backoffWaits:
+    "function waitFor(attempt, retryAfter, rand, { base = 0.5, cap = 8, maxRetryAfter = 60 } = {}) { const ra = retryAfter == null || retryAfter === '' ? NaN : Number(retryAfter); if (!Number.isNaN(ra) && ra >= 0) return ra > maxRetryAfter ? null : ra; return rand() * Math.min(cap, base * 2 ** (attempt - 1)); }",
+  safeNextPage:
+    "function nextUrl(page, baseUrl, seen) { if (!page.meta.has_more) return null; const n = page.links && page.links.next; if (!n) throw new Error('has_more but no next link'); if (seen.has(n)) throw new Error('pagination loop'); if (new URL(n).origin !== new URL(baseUrl).origin) throw new Error('refusing a foreign next link'); return n; }",
   costFromLog:
     "function costFromLog(line, prices) {\n  const r = JSON.parse(line);\n  if (r.mode === 'recorded') return 0;\n  const p = prices[r.model];\n  if (!p) return null;\n  return (r.input_tokens * p.input_per_mtok + r.output_tokens * p.output_per_mtok) / 1e6;\n}",
   monthlyCost:
