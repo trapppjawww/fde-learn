@@ -1014,4 +1014,82 @@ export const exercises = {
     },
     solutionNote: "API keys stay in the host process (labkit). The jail environment should not be able to print them.",
   },
+  rateWindow: {
+    title: "A sliding-window rate limit",
+    prompt:
+      "Write allow(hits, now, limit, window). hits is an array of timestamps for one client, now is the current time, window is the window length (same units). Keep only hits strictly after now - window. If that list is already at the limit, return { ok: false, hits: kept }. Otherwise append now and return { ok: true, hits: kept }.",
+    language: "javascript",
+    height: 160,
+    starter: "function allow(hits, now, limit, window) {\n  return { ok: true, hits: hits.concat(now) };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return allow;`)();
+      const a = f([1, 2, 3], 5, 3, 10);
+      const b = f([1, 2, 3], 12, 3, 10);
+      const c = f([], 1, 1, 10);
+      const d = f([1], 1, 1, 10);
+      return [
+        { name: "three hits in the window are capped", ok: a && a.ok === false && Array.isArray(a.hits) && a.hits.length === 3 },
+        { name: "a hit that aged out of the window frees a slot", ok: b && b.ok === true && Array.isArray(b.hits) && b.hits.includes(12) },
+        { name: "the first request is allowed", ok: c && c.ok === true },
+        { name: "the second request in a limit-1 window is refused", ok: d && d.ok === false },
+      ];
+    },
+    solutionNote: "Drop timestamps at or before now - window, then compare the remainder to the limit. The starter never refuses.",
+  },
+  canaryPick: {
+    title: "Send a fixed percent of requests to the canary",
+    prompt:
+      "Write canaryPick(requestId, percent). If percent is 0 or less, return 'stable'. Otherwise compute a deterministic hash: start at 0, and for each character set h = (h * 33 + charCode) >>> 0. Return 'canary' if (h % 100) < percent, else 'stable'. The same id must always get the same lane.",
+    language: "javascript",
+    height: 160,
+    starter: "function canaryPick(requestId, percent) {\n  return percent > 0 ? 'canary' : 'stable';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return canaryPick;`)();
+      const hash = (id: string) => { let h = 0; for (const ch of id) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return h % 100; };
+      return [
+        { name: "percent 0 is always stable", ok: f("dev-0", 0) === "stable" },
+        { name: "the same id is stable across calls", ok: f("dev-0", 50) === f("dev-0", 50) },
+        { name: "an id whose hash is below the percent is canary", ok: f("dev-0", hash("dev-0") + 1) === "canary" },
+        { name: "an id whose hash is at the percent is stable", ok: f("dev-0", hash("dev-0")) === "stable" },
+        { name: "not every id is a canary at 50 percent", ok: ["dev-0","dev-1","dev-2","dev-3","dev-4","dev-5","dev-6","dev-7"].some((id: string) => f(id, 50) === "stable") },
+      ];
+    },
+    solutionNote: "A hash modulo 100 plus a threshold is enough. Shipping 100% of traffic to a new prompt is a full release, not a canary.",
+  },
+  shouldRollback: {
+    title: "When does a canary get rolled back?",
+    prompt:
+      "Write shouldRollback(errors, total, threshold, minSamples). Return true only when total is at least minSamples and errors/total is at least threshold. Too little traffic must not trigger a rollback.",
+    language: "javascript",
+    height: 140,
+    starter: "function shouldRollback(errors, total, threshold, minSamples) {\n  return errors > 0;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return shouldRollback;`)();
+      return [
+        { name: "not enough samples stays on the canary", ok: f(3, 5, 0.5, 6) === false },
+        { name: "a low error rate stays on the canary", ok: f(2, 10, 0.5, 6) === false },
+        { name: "enough errors after enough samples rolls back", ok: f(5, 10, 0.5, 6) === true },
+        { name: "zero traffic does not roll back", ok: f(0, 0, 0.5, 6) === false },
+      ];
+    },
+    solutionNote: "Wait for minSamples, then compare the error rate to the threshold. A single 500 is not a rollback.",
+  },
+  clientHasKey: {
+    title: "Did the demo page ship a key to the browser?",
+    prompt:
+      "Write clientHasKey(html). Return true if the HTML or JS contains any of these markers, case-insensitive: API_KEY, OPENAI, ANTHROPIC, GEMINI, SECRET, TOKEN, PASSWORD, BEARER, or sk-. A clean page that only calls /v1/ask should return false.",
+    language: "javascript",
+    height: 160,
+    starter: "function clientHasKey(html) {\n  return false;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return clientHasKey;`)();
+      return [
+        { name: "a clean fetch page is fine", ok: f("<script>fetch('/v1/ask',{method:'POST'})</script>") === false },
+        { name: "an API_KEY assignment is a leak", ok: f("window.OPENAI_API_KEY = 'x';") === true },
+        { name: "a Bearer header is a leak", ok: f("headers: { authorization: 'Bearer ' + k }") === true },
+        { name: "the check is case-insensitive", ok: f("const password = 1") === true },
+      ];
+    },
+    solutionNote: "The key belongs in the host environment, not in a <script> tag. Scan the HTML you would actually ship.",
+  },
 } satisfies Record<string, Exercise>;

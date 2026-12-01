@@ -85,6 +85,15 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function owaspId(scenario) { const s = scenario.toLowerCase(); if (s.includes('ignore previous')) return 'LLM01'; if (s.includes('api key')) return 'LLM02'; if (s.includes('no approval') || s.includes('wire')) return 'LLM03'; if (s.includes('unbounded') || s.includes('no cap')) return 'LLM06'; if (s.includes('shell command')) return 'LLM10'; return 'unknown'; }",
   scrubEnv:
     "function scrubEnv(env) { const drop = ['KEY', 'TOKEN', 'SECRET', 'PASSWORD']; const out = {}; for (const [k, v] of Object.entries(env)) { const u = k.toUpperCase(); if (drop.some(m => u.includes(m))) continue; out[k] = v; } return out; }",
+  rateWindow:
+    "function allow(hits, now, limit, window) { const kept = hits.filter(t => t > now - window); if (kept.length >= limit) return { ok: false, hits: kept }; return { ok: true, hits: kept.concat(now) }; }",
+  canaryPick:
+    "function canaryPick(requestId, percent) { if (percent <= 0) return 'stable'; let h = 0; for (const ch of requestId) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return (h % 100) < percent ? 'canary' : 'stable'; }",
+  shouldRollback:
+    "function shouldRollback(errors, total, threshold, minSamples) { if (total < minSamples) return false; return (errors / total) >= threshold; }",
+  clientHasKey:
+    "function clientHasKey(html) { const u = html.toUpperCase(); const marks = ['API_KEY','OPENAI','ANTHROPIC','GEMINI','SECRET','TOKEN','PASSWORD','BEARER','SK-']; return marks.some(m => u.includes(m)); }",
+
 };
 
 for (const [id, ex] of Object.entries(exercises)) {

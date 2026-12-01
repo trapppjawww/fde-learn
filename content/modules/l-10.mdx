@@ -1,0 +1,37 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "d3-v1 · L.10 probes on a stdlib server bound to 127.0.0.1: GET / and /health return 200, the HTML has no key, one client is limited (3×200 then 429). No Cloudflare, Vercel or Fly.io account was created and nothing was deployed publicly ($0, no accounts). Docs for those free/hobby tiers checked 2026-12-01. Verified locally (CI pending).",
+  minutes: 45,
+  lab: { id: "d3", tag: "d3-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: local demo server, host-side secrets, rate cap; graded inside lab d3-v1. Hosted Workers / Hobby / Fly options are described, not used." },
+  ],
+};
+
+D3's agent has to be reachable as a demo. This module is how, **without an account**. The graded path is the local server in the D3 lab: it binds to `127.0.0.1`, serves a page, keeps the key on the host, and rate-limits a noisy client. Hosted options exist; this course does not sign up for them and does not deploy to them.
+
+## 1. Worked example: local first, hosted later
+
+`python run.py --target solution` prints a loopback URL. Open it, ask about hours or returns, then hit the same ask a few times from one client — after the cap you should see `429`. `python run.py --l10` and `check.py` grade that without a browser.
+
+If you later want a **public** URL, these are the free or hobby options people usually mean (docs checked 2026-12-01). They are optional, they need an account (or a card, in some cases), and they are not part of the grade:
+
+- **Cloudflare Workers Free** — $0, no credit card required for the free plan. **100,000 inbound requests per day** per account, reset at midnight UTC; **10 ms of CPU** per request; 128 MB memory. Past the daily cap, routes can fail closed with error **1027**, or fail open and skip the Worker. Static assets are not billed as requests on the paid plan; on Free, stay inside the daily cap. [Limits](https://developers.cloudflare.com/workers/platform/limits/), [pricing](https://developers.cloudflare.com/workers/platform/pricing/).
+- **Vercel Hobby** — $0. Included monthly usage includes **1 million** function invocations, **1 million** CDN requests, **4 CPU-hours**, **360 GB-hours** of provisioned memory, 100 GB of Fast Data Transfer, and 200 projects / 100 deployments per day. Crossing a cap pauses that feature until the next window; you cannot buy overage on Hobby. [Hobby plan](https://vercel.com/docs/plans/hobby).
+- **Fly.io** — there is a **Free** plan for a personal organization ($1 of no-card credit for 7 days, then **$5 of usage per month** once a card is on file; going over $5 moves the org to Pay As You Go and bills the whole month). The smallest always-on Machine is billed by the second (about **$2.19 per 30 days** for `shared-cpu-1x` / 256 MB in the cheapest regions). This is not a no-account path. [Free plan](https://docs.fly.io/about/free-plan), [pricing](https://docs.fly.io/about/pricing).
+
+A local container or a local reverse proxy in front of the same app would also be a valid private deploy. This lab does not require Docker (and does not talk to a Docker daemon).
+
+## 2. Environment secrets on the host
+
+The model key, and the webhook secret (`D3_WEBHOOK_SECRET`), live in the process environment or a gitignored `.env`. The demo page may call `/v1/ask`; it may not contain `API_KEY`, a bearer token, or any other secret. That is the same rule the site itself enforces with `check:no-keys`.
+
+<CodeExercise id="clientHasKey" />
+
+If you did take a Worker or a Vercel function public later, the same split applies: secrets as bindings or environment variables on the host, never in the shipped JavaScript.
+
+## 3. Rate-limit and cap a public demo
+
+A public demo without a cap will spend a key, trip a vendor quota, or become an open proxy. The lab uses a **sliding window** of 8 requests per 10 seconds in the running demo, and a tighter cap (3 per window) in the L.10 probe so the 429 is easy to see. Key the window by a client id (or IP, once you are on a real edge). When the cap is hit, return **429** and do not call the model.
+
+<LabLink id="d3" tag="d3-v1">fde-labs/labs/d3 @ d3-v1</LabLink>
