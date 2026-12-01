@@ -1,0 +1,145 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "a1-v1 · reference table replayed from real runs on Ollama qwen2.5:3b, verified locally (CI pending) · pattern contracts tested with a scripted model",
+  minutes: 300,
+  lab: { id: "a1", tag: "a1-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: six lessons, voting and pattern-choice exercises, lab a1-v1 (seven patterns in plain Python, comparison table, design review)." },
+  ],
+};
+
+Anthropic's ["Building effective agents"](https://www.anthropic.com/engineering/building-effective-agents) draws one
+line that this whole track builds on. **Workflows** run LLM calls along code paths you define in advance. **Agents** let the
+model decide its own path and tools as it goes. Agents are more flexible, and also slower, costlier and harder to predict.
+The guidance is to **find the simplest solution that works**, and to add complexity only when you can show it helps.
+
+In this module you build every pattern from raw model calls, on one task, and measure them. No framework: once you've
+written each one in under 100 lines, you'll know what any framework is doing for you.
+
+**The task:** a fictional outdoor store's return requests ("I opened the headlamp from O-1004, can I return it?"). Each one
+needs `{"eligible": ..., "refund_usd": ...}` under a one-page policy with windows, restocking fees, final sale, defects and
+shipping. The 18 cases have gold answers computed by the policy written as plain code.
+
+## 1. The augmented LLM
+
+The building block: one model call, **augmented** with retrieval, tools and memory, all provided by your code. In the lab,
+code finds the order ID, fetches the order record, computes the days since delivery (dates are a tool's job, not the model's),
+and puts the policy in the system prompt.
+
+```python
+def solve(question):
+    record = get_order(find_order_id(question))          # retrieval, in code
+    prompt = f"Order record:\n{record}\n\nCustomer message:\n{question}\n\nWork it out briefly, then the JSON."
+    return parse_answer(llm(prompt, system=SYSTEM_WITH_POLICY, max_tokens=300))
+```
+
+That's the whole of `p1_augmented.py`. It's provided as the worked example and the **baseline** every other pattern must
+beat.
+
+## 2. Prompt chaining and routing
+
+**Chaining** splits a task into fixed steps, each call working on the last one's output, with **gates** (plain code checks)
+between steps. Use it when the task breaks cleanly into steps. You trade latency for accuracy, because each step is easier.
+In the lab, step 1 extracts `[{"item", "condition"}]`, a gate checks the item names and conditions, and only then does step 2
+decide.
+
+**Routing** classifies the input first and sends it to a specialised prompt. Use it when there are distinct categories that
+are better handled separately and the classification is reliable. In the lab, a 5-token router call picks a route, and the
+route's prompt carries only the policy sections it needs.
+
+## 3. Parallelization
+
+Run calls at the same time and combine them in code. There are two kinds:
+
+- **Sectioning:** independent subtasks in parallel, for example one call answers while another screens for abuse.
+- **Voting:** the same task several times, then take the majority. It buys reliability, and costs N times the tokens.
+
+On a hosted API the calls overlap, so latency stays near one call. On a single local CPU they queue, and the lab's numbers
+show it.
+
+<CodeExercise id="majorityVote" />
+
+## 4. Orchestrator-workers
+
+An orchestrator call **decides the subtasks at run time**, workers handle them (often in parallel), and the results are
+combined. This is the difference from chaining: you don't know the number or kind of subtasks in advance. In the lab, the
+orchestrator lists the items to return, one worker judges each item, and code adds them up, including the shipping rule.
+
+## 5. Evaluator-optimizer and reflection
+
+One call generates, another evaluates against clear criteria and gives feedback, and the generator revises, in a loop
+with a cap. It works when there are criteria you can state, and when feedback actually improves the result, the way a
+human editor's notes would. It's usually the most expensive workflow. In the lab: up to 2 review rounds.
+
+## 6. Autonomous agents, and when not to build one
+
+An agent is a model using tools in a loop, deciding what to do next from what it observed, until it finishes or hits a
+limit. Use one for open-ended problems where you **can't hard-code the path**, and give it a sandbox, a budget and
+checkpoints. Don't use one when a workflow would do: its cost and latency vary per request, and its errors compound.
+
+The lab's agent can't see the order or the policy. It must call `get_order`, `get_policy` and `calculator` through a JSON
+action protocol, and a `labkit.Budget(max_steps=8)` stops it if it loops (L.6). Native tool calling comes in A2.
+
+## What the numbers said
+
+The reference table, replayed from real runs on a **3B local model** (qwen2.5:3b, CPU only):
+
+| pattern | pass | calls/case | tokens/case | $ per 1k cases (gpt-6-luna) | median latency |
+|---|---|---|---|---|---|
+| p1 augmented LLM (baseline) | 27.8% | 1.0 | 567 | $0.08 | 3.67 s |
+| p2 prompt chaining | 5.6% | 1.89 | 704 | $0.09 | 2.25 s |
+| p3 routing | 11.1% | 2.0 | 568 | $0.07 | 1.72 s |
+| p4 parallelization (3 votes) | 11.1% | 3.0 | 1682 | $0.23 | 7.94 s |
+| p5 orchestrator-workers | 16.7% | 1.61 | 515 | $0.06 | 0.49 s |
+| p6 evaluator-optimizer | 27.8% | 4.61 | 3166 | $0.43 | 16.01 s |
+| p7 autonomous agent | 16.7% | 4.89 | 2064 | $0.26 | 6.96 s |
+| p2+code: chain step 1 + policy as code | **77.8%** | 1.0 | 249 | $0.03 | 1.07 s |
+
+What to take from it:
+
+- **More machinery didn't buy accuracy here.** The evaluator-optimizer used 5.6× the baseline's tokens for the same score.
+  The agent used 3.6× for less.
+- **The best row isn't an LLM pattern.** Let the model do what it's good at (turning messy text into structured facts), and
+  let code apply the rules. Same model: 77.8% for under half the baseline's tokens.
+- **A tiny model changes the ranking you'd trust.** Hosted small models score far higher on the LLM rows. Run your patterns
+  on one (an OpenRouter `:free` model is $0) and check whether your choice still holds. That's the L.7 comparison.
+- **Gates earn their keep:** the chain stopped after one call on bad extractions (1.89 calls per case, not 2).
+
+<CodeExercise id="pickPattern" />
+
+## Lab: six patterns, one task, one table
+
+<LabLink id="a1" tag="a1-v1">fde-labs/labs/a1 @ a1-v1</LabLink>
+
+```bash
+python eval.py --target solution                    # the reference table, $0
+$EDITOR starter/p2_chain.py ... starter/p7_agent.py # docstrings are the spec, each file under 100 lines
+python -m unittest tests.test_patterns              # control flow, against a scripted fake model
+LAB_PROVIDER=ollama LAB_MODEL=qwen2.5:3b python eval.py   # your table on a real model ($0 locally)
+$EDITOR starter/design_review.md
+python check.py
+```
+
+Setup that arrives here: **L.6** (budget guardrails; the agent's step budget) and **L.7** (optional local models, plus the
+`compare.py` report).
+
+## Assessment: design review
+
+For 5 customer scenarios (moderation, a support inbox, contract review, brand copy, fixing failing tests), pick the
+**simplest pattern** that meets the need and defend it. Scoring: 0–2 points per line, pass at 14 of 20.
+
+| Line | 2 points |
+|---|---|
+| Fit | the pattern matches the scenario's shape: fixed steps, known categories, unknown subtasks, checkable criteria, open path |
+| Simplest first | names a simpler option and says concretely why it isn't enough |
+| Evidence | numbers from your table or a worked estimate: pass rate, calls, tokens, $, latency |
+| Trade-off | cost and latency at the scenario's volume, not just quality |
+| Guardrail | the main failure mode and how you'd catch or cap it |
+
+`check.py` checks the format. Reference answers are in `solution/design_review.md`; read them after writing yours.
+
+<Checklist items={[
+  "All seven patterns run and pass the contract tests",
+  "I have my own table from a real model",
+  "Design review: five scenarios, each with a simpler option and numbers",
+]} />

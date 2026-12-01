@@ -245,4 +245,98 @@ export const exercises = {
     },
     solutionNote: "Same idea as the t0-3 Python client, which also honours Retry-After and caps concurrency.",
   },
+
+  loopCost: {
+    title: "What does an N-step agent loop cost?",
+    prompt:
+      "Every call re-sends the whole conversation. Write loopCost(first, added, out, steps, price): call 1 sends `first` input tokens, each later call sends everything before plus `added` new tokens, and every call returns `out` tokens. price = { input, output } in USD per 1M tokens.",
+    language: "javascript",
+    height: 170,
+    starter: "function loopCost(first, added, out, steps, price) {\n  // hint: call k (0-based) sends first + k * added input tokens\n  return steps * (first * price.input + out * price.output) / 1e6;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return loopCost;`)();
+      const near = (a: unknown, b: number) => typeof a === "number" && Math.abs(a - b) < 1e-9;
+      const terra = { input: 1, output: 5 };
+      return [
+        { name: "one call is just one call", ok: near(f(91, 273, 13, 1, terra), (91 + 65) / 1e6) },
+        { name: "the l-6 guarded run: 5 steps", ok: near(f(91, 273, 13, 5, terra), (5 * 91 + 273 * 10 + 5 * 13 * 5) / 1e6), hint: "input tokens: 91, 364, 637, 910, 1183" },
+        { name: "doubling the steps roughly quadruples the input cost", ok: (() => { const a = f(0, 100, 0, 10, terra), b = f(0, 100, 0, 20, terra); return typeof a === "number" && b / a > 3.5; })() },
+      ];
+    },
+    solutionNote: "Input grows linearly per call, so the total grows with the square of the steps. That's why a loop with no step limit gets expensive fast.",
+  },
+
+  budgetGuard: {
+    title: "A guard that refuses the call that would break the budget",
+    prompt:
+      "Write class Guard(maxSteps, maxUsd, inPerM, outPerM) with beforeCall(inTokens, maxOut) and afterCall(inTokens, outTokens). beforeCall throws when maxSteps calls were made, or when spent + the worst case of this call (all maxOut tokens) would exceed maxUsd. It counts the step only if allowed. afterCall adds the actual cost to this.spent.",
+    language: "javascript",
+    height: 260,
+    starter:
+      "class Guard {\n  constructor(maxSteps, maxUsd, inPerM, outPerM) {\n    Object.assign(this, { maxSteps, maxUsd, inPerM, outPerM, steps: 0, spent: 0 });\n  }\n  beforeCall(inTokens, maxOut) {\n    this.steps++;\n  }\n  afterCall(inTokens, outTokens) {}\n}\n",
+    run(code: string): TestResult[] {
+      const G = new Function(`"use strict"; ${code}; return Guard;`)();
+      const throws = (fn: () => void) => { try { fn(); return false; } catch { return true; } };
+      const a = new G(2, 1, 1, 5);
+      a.beforeCall(10, 10); a.afterCall(10, 10); a.beforeCall(10, 10); a.afterCall(10, 10);
+      const stepStop = throws(() => a.beforeCall(10, 10));
+      const b = new G(100, 0.003, 1, 5);
+      b.beforeCall(1000, 200); b.afterCall(1000, 100);
+      const spentOk = Math.abs(b.spent - 0.0015) < 1e-12;
+      const dollarStop = throws(() => b.beforeCall(1000, 200));
+      return [
+        { name: "third call refused with maxSteps = 2", ok: stepStop && a.steps === 2 },
+        { name: "afterCall adds the actual cost", ok: spentOk },
+        { name: "refuses BEFORE a call whose worst case would cross the limit", ok: dollarStop && b.steps === 1, hint: "0.0015 spent + up to 0.002 > 0.003" },
+      ];
+    },
+    solutionNote: "This is the l-6 lab's guard. The pre-flight check is what lets your code stop first: provider limits notice only after the spend.",
+  },
+
+  majorityVote: {
+    title: "Voting: take the majority answer",
+    prompt:
+      "Write vote(answers). Each answer is { eligible, refund_usd } or null (unparseable). Return the most common (eligible, refund_usd) pair, ties going to the earliest; null if nothing parsed.",
+    language: "javascript",
+    height: 170,
+    starter: "function vote(answers) {\n  return answers[0];\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return vote;`)();
+      const A = (e: boolean, r: number) => ({ eligible: e, refund_usd: r });
+      const eq = (x: { eligible: boolean; refund_usd: number } | null, y: { eligible: boolean; refund_usd: number } | null) =>
+        x === y || (!!x && !!y && x.eligible === y.eligible && x.refund_usd === y.refund_usd);
+      return [
+        { name: "2 of 3 wins", ok: eq(f([A(true, 40), A(true, 34), A(true, 34)]), A(true, 34)) },
+        { name: "nulls are ignored", ok: eq(f([null, A(false, 0), null]), A(false, 0)) },
+        { name: "tie goes to the earliest", ok: eq(f([A(true, 1), A(true, 2)]), A(true, 1)) },
+        { name: "nothing parsed gives null", ok: f([null, null]) === null },
+      ];
+    },
+    solutionNote: "p4_parallel.py does this with Python's Counter. Voting buys reliability with tokens; parallel calls keep latency near one call.",
+  },
+
+  pickPattern: {
+    title: "Pick the simplest pattern that meets the bar",
+    prompt:
+      "Write pick(rows, minPass, maxLatency). rows = [{ name, pass, usdPer1k, latency, complexity }] (complexity 1 = simplest). Keep rows with pass >= minPass and latency <= maxLatency, then pick the lowest complexity, then the lowest cost. Return the name, or null if none qualifies.",
+    language: "javascript",
+    height: 180,
+    starter: "function pick(rows, minPass, maxLatency) {\n  return rows.sort((a, b) => b.pass - a.pass)[0].name;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return pick;`)();
+      const rows = () => [
+        { name: "augmented", pass: 72, usdPer1k: 0.08, latency: 4, complexity: 1 },
+        { name: "routing", pass: 75, usdPer1k: 0.07, latency: 5, complexity: 2 },
+        { name: "voting", pass: 81, usdPer1k: 0.24, latency: 5, complexity: 2 },
+        { name: "agent", pass: 88, usdPer1k: 0.3, latency: 12, complexity: 4 },
+      ];
+      return [
+        { name: "70% bar: the baseline is enough", ok: f(rows(), 70, 10) === "augmented" },
+        { name: "80% bar within 10 s: voting", ok: f(rows(), 80, 10) === "voting" },
+        { name: "85% bar but 10 s limit: nothing qualifies", ok: f(rows(), 85, 10) === null },
+        { name: "85% bar, 15 s allowed: the agent", ok: f(rows(), 85, 15) === "agent" },
+      ];
+    },
+    solutionNote: "The design review asks for exactly this reasoning, with your own table's numbers.",
+  },
 } satisfies Record<string, Exercise>;

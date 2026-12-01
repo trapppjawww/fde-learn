@@ -22,6 +22,7 @@ You can finish all of Stage 1 and Track F at **$0**. Pick a paid key only if you
 | **Gemini free tier** (`gemini`) | Google account, no billing | light live runs | **Google may use your prompts and outputs**, and human reviewers may read them; 18+; not offered in the EEA, Switzerland or the UK |
 | **One paid key** (`openai`, `anthropic`, `openrouter`, `gemini`) | card, small prepaid credit | everything, live | you pay; set it up as below |
 
+{/* TODO(research): free-model daily cap threshold ($9 vs $10 of credits) and OpenRouter long-context tiers are pending with Research; best guess kept. */}
 **OpenRouter notes:** paid models are billed at the provider's list price, and OpenRouter adds a **5.5% fee when you buy
 credits** (so $10 of credit costs about $10.55). Buying at least about $10 of credits ever raises the `:free` daily cap to
 1,000. OpenRouter can route one model to different upstream providers; pin a provider in your request settings if you need
@@ -57,6 +58,7 @@ LAB_MAX_USD_PER_RUN=0.05
 LAB_REASONING_EFFORT=low
 ```
 
+{/* TODO(research): exact reasoning-effort parameter per provider is a best guess pending Research. */}
 **Hidden reasoning tokens are billed.** Reasoning models "think" in tokens you never see, and they're billed as output.
 The labs default to `LAB_REASONING_EFFORT=low`, which labkit sends to OpenAI, Gemini and OpenRouter.
 

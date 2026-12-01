@@ -17,6 +17,14 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function probs(l, t) { if (t === 0) { const m = Math.max(...l); return l.map(x => x === m ? 1 : 0); } const e = l.map(x => Math.exp(x / t)); const s = e.reduce((a, b) => a + b, 0); return e.map(x => x / s); }",
   triageScore:
     "const C = ['billing','technical','account','cancellation','other'];\nfunction parse(t) { try { const o = JSON.parse(t.trim()); const k = Object.keys(o).sort().join(); if (k !== 'category,urgent' || !C.includes(o.category) || typeof o.urgent !== 'boolean') return null; return o; } catch { return null; } }\nfunction score(cases, outs) { let f = 0, p = 0; cases.forEach((c, i) => { const o = parse(outs[i]); if (o) { f++; if (o.category === c.category && o.urgent === c.urgent) p++; } }); return { formatPct: 100 * f / cases.length, passPct: 100 * p / cases.length }; }",
+  loopCost:
+    "function loopCost(first, added, out, steps, price) { let t = 0; for (let k = 0; k < steps; k++) t += (first + k * added) * price.input + out * price.output; return t / 1e6; }",
+  budgetGuard:
+    "class Guard { constructor(maxSteps, maxUsd, inPerM, outPerM) { Object.assign(this, { maxSteps, maxUsd, inPerM, outPerM, steps: 0, spent: 0 }); } cost(i, o) { return (i * this.inPerM + o * this.outPerM) / 1e6; } beforeCall(i, m) { if (this.steps >= this.maxSteps) throw new Error('steps'); if (this.spent + this.cost(i, m) > this.maxUsd) throw new Error('usd'); this.steps++; } afterCall(i, o) { this.spent += this.cost(i, o); } }",
+  majorityVote:
+    "function vote(a) { const c = new Map(); let best = null, n = 0; for (const x of a) { if (!x) continue; const k = x.eligible + '|' + x.refund_usd; const v = (c.get(k) || 0) + 1; c.set(k, v); } for (const x of a) { if (!x) continue; const v = c.get(x.eligible + '|' + x.refund_usd); if (v > n) { n = v; best = x; } } return best; }",
+  pickPattern:
+    "function pick(rows, minPass, maxLatency) { const ok = rows.filter(r => r.pass >= minPass && r.latency <= maxLatency).sort((a, b) => a.complexity - b.complexity || a.usdPer1k - b.usdPer1k); return ok.length ? ok[0].name : null; }",
   withRetry:
     "async function withRetry(fn, { retries = 3, baseMs = 100, sleep }) { for (let a = 0; ; a++) { try { return await fn(); } catch (e) { if (!e.retryable || a >= retries) throw e; await sleep(baseMs * 2 ** a); } } }",
 };

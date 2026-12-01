@@ -1,0 +1,89 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "a1-v1 compare.py · Ollama 0.40.19 with qwen2.5:3b and qwen2.5:0.5b on an 8-core CPU box, verified locally (CI pending)",
+  minutes: 40,
+  lab: { id: "a1", tag: "a1-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: Ollama and LM Studio through labkit, speed/context/quality trade-offs, compare.py report." },
+  ],
+};
+
+Optional, but it's the most flexible **$0 route**: a model on your own machine. No key, no bill, no rate limit, and
+nothing leaves your laptop. The price is speed and quality, and this module shows you how to measure both.
+
+## 1. Worked example: Ollama at localhost:11434/v1
+
+Ollama serves an **OpenAI-compatible** API, so labkit talks to it like any hosted provider:
+
+```bash
+# install from ollama.com, then:
+ollama pull qwen2.5:3b            # about 1.9 GB; qwen2.5:0.5b is about 0.4 GB
+ollama serve                      # if it isn't already running as a service
+curl http://localhost:11434/v1/models
+```
+
+```bash
+# .env in any lab
+LAB_PROVIDER=ollama
+LAB_MODEL=qwen2.5:3b
+# no key; labkit uses http://localhost:11434/v1 (override with LAB_BASE_URL)
+```
+
+```bash
+python run.py                     # lab-0: same code path as a hosted model, $0
+```
+
+**LM Studio** works the same way: load a model, click *Start Server*, and set `LAB_PROVIDER=lmstudio`
+(`http://localhost:1234/v1`).
+
+Under the hood it's the same request any OpenAI-style client sends:
+
+```python
+import json, urllib.request
+body = {"model": "qwen2.5:3b", "messages": [{"role": "user", "content": "Say ready."}], "max_tokens": 10}
+req = urllib.request.Request("http://localhost:11434/v1/chat/completions", json.dumps(body).encode(),
+                             {"Content-Type": "application/json"})
+print(json.load(urllib.request.urlopen(req))["choices"][0]["message"]["content"])
+```
+
+## 2. Speed, context and quality trade-offs
+
+- **Speed:** measured on the box these labs were recorded on (8 CPU cores, no GPU): qwen2.5:3b writes about **22 tokens a
+  second** and reads prompts at about 160 tokens a second; qwen2.5:0.5b writes about 125 tokens a second. A ~900-token prompt
+  with a short answer took 4–9 seconds on the 3B model. A GPU or Apple silicon is much faster.
+- **One request at a time:** on that box Ollama queued "parallel" calls (3 votes took a 7.9 s median vs 3.7 s for one call), so A1's voting pattern saw no
+  speed-up locally. Hosted APIs run them at the same time.
+- **Memory:** a model needs about its download size in free RAM, plus room for the context. 3B models fit on most 16 GB laptops.
+- **Context:** local runtimes often default to a **small context window** (a few thousand tokens), well below the model's
+  maximum, and quietly cut off long prompts. If long prompts behave strangely, raise the context setting.
+- **Chat templates:** a wrong template makes a model ignore the system prompt (0.1). Ollama and LM Studio ship templates with
+  their models; custom GGUF files may not.
+- **Quality:** small local models follow formats well and reason poorly. In A1's eval, qwen2.5:3b scored 6–28% when it had
+  to apply the refund policy itself, but 77.8% when its *extraction* step fed plain code. qwen2.5:0.5b scored 0% and 33.3% on
+  the same rows. That points to the right job for a small model.
+
+**When is local good enough?** When your eval says so. Run the same eval on a local model and a hosted small model, then
+compare pass rate, latency and what the hosted run would cost.
+
+## Lab: one eval, two models
+
+In the A1 lab (<LabLink id="a1" tag="a1-v1">fde-labs/labs/a1 @ a1-v1</LabLink>):
+
+```bash
+# $0 demo from recordings: two local models
+python compare.py --a recorded:qwen2.5-3b --b recorded:qwen2.5-0.5b --patterns p1,p2
+
+# the real assignment: one local, one hosted (any $0 route works, e.g. an OpenRouter :free model)
+python compare.py --a ollama:qwen2.5:3b --b openrouter:<model>:free --patterns p1,p2 \
+  --decision "Which model for which pattern, and why, in a few sentences with numbers."
+python check.py      # "L.7 (optional): local vs hosted report" should PASS
+```
+
+It writes `runs/l7-report.md` and `runs/l7-report.json`. **Assessment:** a report in that format, with one local and one
+hosted config and a decision of at least 15 words.
+
+<Checklist items={[
+  "A local model answers through labkit",
+  "I compared it with a hosted small model on the same eval",
+  "My decision cites pass rate, latency and cost",
+]} />

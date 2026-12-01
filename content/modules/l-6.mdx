@@ -1,0 +1,97 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "l-6-v1 · mock provider + recorded qwen2.5:3b loop, verified locally (CI pending) · GitHub, Modal and Cloudflare budget docs checked 2026-12-01",
+  minutes: 45,
+  lab: { id: "l-6", tag: "l-6-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: loop cost math, step and dollar guard with pre-flight check, platform budgets, lab l-6-v1." },
+  ],
+};
+
+Agents call models in a loop, and the loop decides when to stop. If it never decides, you pay until something else stops
+it. L.3 set up your provider's limit, but that limit is a **backstop that notices late**. This module adds a guard in your own
+code that stops a runaway loop **first**.
+
+## 1. Worked example: token math for one agent run
+
+Every call in an agent loop **re-sends the whole conversation so far**, plus the new tool result. So the input grows with
+each step, and the total grows with the *square* of the number of steps.
+
+The l-6 lab's looping agent: call 1 sends about 91 tokens, each later call adds about 273 (the model's action plus a tool
+result), and each call returns about 13 tokens. At gpt-6.1-terra prices ($1 in / $5 out per 1M):
+
+```text
+input  = 91 + 364 + 637 + 910 + 1,183 = 3,185 tokens  →  $0.003185
+output = 5 × 13                       =    65 tokens  →  $0.000325
+5 steps                                                ≈  $0.0035
+```
+
+A naive "5 × the first call" guess says $0.0008, which is **more than 4× too low**. Ten steps would be about $0.014, and twenty about
+$0.055. Real tool results, such as a web page, a file or a JSON blob, are often thousands of tokens, which makes this far worse.
+
+<CodeExercise id="loopCost" />
+
+## 2. Small model first, caching, and recorded mode for practice
+
+- **Small model first.** Build and debug the loop on the cheapest model that can follow the format (or a local one, L.7).
+  Move up only when your eval shows you need to.
+- **Caching.** The re-sent conversation is a stable prefix, which is exactly what prompt caching discounts (0.1). Keep
+  timestamps and IDs out of the system prompt so the prefix stays identical.
+- **Recorded mode** replays real runs at $0. Use it while you work on the code around the model.
+- **Cap `max_tokens`** on every call. It bounds each call's worst case, which is what your guard checks.
+
+## 3. A guard in your own code
+
+Two limits, both checked **before** each call:
+
+1. **Steps:** at most N model calls per run. This is what stops a loop that never finishes.
+2. **Dollars:** refuse the call if *spent so far + this call's worst case* (all of `max_tokens`) would cross the limit.
+
+Checking *before* the call is the point. Providers notice spend *after* it happens: OpenAI says hard-limit enforcement
+"is not instantaneous", and the lab's mock provider behaves the same way. Unguarded, it runs 9 steps and overshoots a $0.01
+limit to about $0.011 before its `429 project_spend_limit_exceeded` arrives.
+
+<CodeExercise id="budgetGuard" />
+
+labkit ships the same idea as `labkit.Budget` (steps, tokens, dollars), and A1's agent uses it. In this lab, you write your own.
+
+## 4. Budgets on the platforms you'll use later
+
+Your own guard covers model calls. The platforms in later modules have their own limits. Checked 2026-12-01:
+
+| Platform | Free allowance | How to cap it | Note |
+|---|---|---|---|
+| **GitHub Codespaces** (L.5) | 120 core-hours + 15 GB-month a month on Free personal accounts | **Settings → Billing → Budgets and alerts → New budget** (product: Codespaces) | **Without a payment method, GitHub blocks usage once the free quota is used.** Budgets on personal accounts always stop usage |
+| **GitHub Actions** (L.11) | $12 of compute a month on Free (Pro: $18); standard runners on public repos are free | same page, product: Actions | same block without a payment method; alerts at 75/90/100% |
+| **Modal** (L.9) | monthly credits on the Starter plan | **Usage & Billing**: a workspace **budget** (caps usage) and a **spend limit** (caps out-of-pocket charges) | Owners/Managers only |
+| **Cloudflare Workers** (L.10) | the Free plan's daily request allowance | Workers Paid only: **Billing → Spend Management** spending limit | **not an exact maximum bill** (reporting lags); account-wide; KV, R2 and Durable Objects are separate |
+
+The safest setting for a learner is the GitHub one: **don't add a payment method**, so the free quota is a hard stop.
+
+## Lab: stop a looping agent before your provider does
+
+<LabLink id="l-6" tag="l-6-v1">fde-labs/labs/l-6 @ l-6-v1</LabLink>. Everything runs at $0: a local mock provider plays
+an OpenAI project with a $0.01 hard limit.
+
+```bash
+python loop_agent.py --no-guard   # watch it run into the provider limit, and overshoot it
+python estimate.py                # the facts; predict one guarded run BEFORE running it
+python estimate.py <your-usd>
+$EDITOR starter/guard.py          # step limit + pre-flight dollar check
+python loop_agent.py              # your guard stops it at the step limit
+python loop_agent.py --real       # same guard, a real model (recorded qwen2.5:3b)
+python check.py
+```
+
+In the recorded real-model run, qwen2.5:3b kept checking the tool exactly as the bad prompt told it to. The guard's
+**dollar** line fired at step 4, because real token counts ran above the chars-÷-4 estimate. That's why you keep both lines.
+
+**Assessment:** the kill-switch run passes (your guard stops it, and the provider's spend stays under its limit), and your
+cost estimate is within 25% of what was measured.
+
+<Checklist items={[
+  "I can explain why loop cost grows with the square of the steps",
+  "My guard refuses a call before it can cross the dollar limit",
+  "My estimate was within 25%",
+  "GitHub: no payment method, or a budget, so Codespaces and Actions can't bill me by surprise",
+]} />
