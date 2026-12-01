@@ -7,7 +7,7 @@ export type Exercise = {
   language: string;
   starter: string;
   height?: number;
-  run: (code: string) => TestResult[];
+  run: (code: string) => TestResult[] | Promise<TestResult[]>;
   solutionNote?: string;
 };
 
@@ -139,5 +139,110 @@ export const exercises = {
       ];
     },
     solutionNote: "That's the number lab-0 prints as `cost:`. Keep pricing.json current from your provider's pricing page.",
+  },
+
+  monthlyCost: {
+    title: "What will this workload cost per month?",
+    prompt:
+      "Write monthlyCost(w, price). Prices are USD per 1M tokens. cachedFraction of the input tokens are billed at price.cachedIn (default: price.input). Each request = inputTokens in + outputTokens out.",
+    language: "javascript",
+    height: 200,
+    starter:
+      "function monthlyCost(w, price) {\n  // w = { requestsPerDay, days, inputTokens, outputTokens, cachedFraction }\n  // price = { input, output, cachedIn? }  (USD per 1M tokens)\n  return 0;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return monthlyCost;`)();
+      const p = { input: 0.1, output: 0.5, cachedIn: 0.01 };
+      const near = (a: unknown, b: number) => typeof a === "number" && Math.abs(a - b) < 1e-6;
+      return [
+        { name: "no caching: 400 docs/day × 30 days, 12k in / 600 out", ok: near(f({ requestsPerDay: 400, days: 30, inputTokens: 12000, outputTokens: 600, cachedFraction: 0 }, p), 18) },
+        { name: "80% of input cached", ok: near(f({ requestsPerDay: 2000, days: 30, inputTokens: 1500, outputTokens: 250, cachedFraction: 0.8 }, p), 10.02), hint: "cached tokens are part of inputTokens, billed at cachedIn" },
+        { name: "no cachedIn price → cached input costs full price", ok: near(f({ requestsPerDay: 100, days: 10, inputTokens: 1000, outputTokens: 0, cachedFraction: 0.5 }, { input: 1, output: 1 }), 1) },
+      ];
+    },
+    solutionNote: "Same model as the t0-1 lab. Notice caching barely matters when output tokens dominate the bill.",
+  },
+
+  softmaxTemp: {
+    title: "Temperature, by hand",
+    prompt:
+      "A model scores three next tokens with logits [2, 1, 0]. Write probs(logits, t): softmax of logits / t. With t = 0, return all probability on the highest logit (greedy).",
+    language: "javascript",
+    height: 170,
+    starter: "function probs(logits, t) {\n  // return an array of probabilities that sums to 1\n  return logits.map(() => 1 / logits.length);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return probs;`)();
+      const near = (a: number[], b: number[]) => Array.isArray(a) && a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-3);
+      return [
+        { name: "t = 1 gives plain softmax", ok: near(f([2, 1, 0], 1), [0.665, 0.245, 0.09]) },
+        { name: "t = 0.5 sharpens", ok: near(f([2, 1, 0], 0.5), [0.867, 0.117, 0.016]) },
+        { name: "t = 2 flattens", ok: near(f([2, 1, 0], 2), [0.506, 0.307, 0.186]) },
+        { name: "t = 0 is greedy", ok: near(f([2, 1, 0], 0), [1, 0, 0]), hint: "special-case t = 0" },
+      ];
+    },
+    solutionNote: "That's why temperature 1.0 gave 11 distinct names in 20 runs in the t0-1 recordings. Temperature 0 still gave 2: serving stacks aren't perfectly deterministic.",
+  },
+
+  triageScore: {
+    title: "Score outputs against a contract",
+    prompt:
+      "Write score(cases, outputs). An output passes only if it is exactly one JSON object with keys category (one of billing, technical, account, cancellation, other) and urgent (boolean), and both match the case. Return { formatPct, passPct }.",
+    language: "javascript",
+    height: 230,
+    starter:
+      "const CATEGORIES = [\"billing\", \"technical\", \"account\", \"cancellation\", \"other\"];\n\nfunction score(cases, outputs) {\n  // cases[i] = { category, urgent }, outputs[i] = raw model text\n  return { formatPct: 0, passPct: 0 };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return score;`)();
+      const cases = [
+        { category: "billing", urgent: false },
+        { category: "technical", urgent: true },
+        { category: "account", urgent: false },
+        { category: "other", urgent: false },
+      ];
+      const outs = [
+        '{"category": "billing", "urgent": false}',
+        '```json\n{"category": "technical", "urgent": true}\n```',
+        '{"category": "account", "urgent": "false"}',
+        '{"category": "other", "urgent": false, "reason": "hiring"}',
+      ];
+      const r = f(cases, outs);
+      const r2 = f(cases.slice(0, 1), ['{"category": "billing", "urgent": true}']);
+      return [
+        { name: "only the clean JSON line counts as well-formatted", ok: r?.formatPct === 25, hint: "code fences, string booleans and extra keys all break the contract" },
+        { name: "pass rate 25%", ok: r?.passPct === 25 },
+        { name: "right format but wrong urgency fails", ok: r2?.formatPct === 100 && r2?.passPct === 0 },
+      ];
+    },
+    solutionNote: "This is eval.py's parse() and score() from the t0-2 lab. Strict contracts make prompt changes measurable.",
+  },
+
+  withRetry: {
+    title: "Retry with exponential backoff (async)",
+    prompt:
+      "Write async withRetry(fn, { retries, baseMs, sleep }). Call fn(); if it throws an error with err.retryable === true, wait sleep(baseMs * 2 ** attempt) and try again, up to `retries` retries. Rethrow non-retryable errors at once, and the last error when retries run out.",
+    language: "javascript",
+    height: 220,
+    starter:
+      "async function withRetry(fn, { retries = 3, baseMs = 100, sleep }) {\n  return fn();\n}\n",
+    async run(code: string): Promise<TestResult[]> {
+      const f = new Function(`"use strict"; ${code}; return withRetry;`)();
+      const err = (retryable: boolean) => Object.assign(new Error(retryable ? "503" : "400"), { retryable });
+      const flaky = (fails: number, retryable = true) => {
+        let n = 0;
+        return async () => { n++; if (n <= fails) throw err(retryable); return `ok after ${n}`; };
+      };
+      const waits: number[] = [];
+      const sleep = async (ms: number) => { waits.push(ms); };
+      const out: TestResult[] = [];
+      try { out.push({ name: "succeeds after 2 retryable failures", ok: (await f(flaky(2), { retries: 3, baseMs: 100, sleep })) === "ok after 3" }); }
+      catch { out.push({ name: "succeeds after 2 retryable failures", ok: false }); }
+      out.push({ name: "waits 100 then 200 ms", ok: waits.join(",") === "100,200", hint: "baseMs * 2 ** attempt" });
+      let calls = 0;
+      try { await f(async () => { calls++; throw err(false); }, { retries: 3, baseMs: 1, sleep }); out.push({ name: "non-retryable error is rethrown at once", ok: false }); }
+      catch { out.push({ name: "non-retryable error is rethrown at once", ok: calls === 1 }); }
+      try { await f(flaky(10), { retries: 2, baseMs: 1, sleep }); out.push({ name: "gives up after `retries` retries", ok: false }); }
+      catch (e) { out.push({ name: "gives up after `retries` retries", ok: (e as Error).message === "503" }); }
+      return out;
+    },
+    solutionNote: "Same idea as the t0-3 Python client, which also honours Retry-After and caps concurrency.",
   },
 } satisfies Record<string, Exercise>;

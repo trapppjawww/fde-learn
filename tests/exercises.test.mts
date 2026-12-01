@@ -11,15 +11,35 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function allowCall({ promptTokens, maxOutputTokens, inPerM, outPerM, capUSD }) {\n  return (promptTokens * inPerM + maxOutputTokens * outPerM) / 1e6 <= capUSD;\n}",
   costFromLog:
     "function costFromLog(line, prices) {\n  const r = JSON.parse(line);\n  if (r.mode === 'recorded') return 0;\n  const p = prices[r.model];\n  if (!p) return null;\n  return (r.input_tokens * p.input_per_mtok + r.output_tokens * p.output_per_mtok) / 1e6;\n}",
+  monthlyCost:
+    "function monthlyCost(w, p) { const n = w.requestsPerDay * w.days; const c = w.inputTokens * w.cachedFraction; const ci = p.cachedIn ?? p.input; return n * ((w.inputTokens - c) * p.input + c * ci + w.outputTokens * p.output) / 1e6; }",
+  softmaxTemp:
+    "function probs(l, t) { if (t === 0) { const m = Math.max(...l); return l.map(x => x === m ? 1 : 0); } const e = l.map(x => Math.exp(x / t)); const s = e.reduce((a, b) => a + b, 0); return e.map(x => x / s); }",
+  triageScore:
+    "const C = ['billing','technical','account','cancellation','other'];\nfunction parse(t) { try { const o = JSON.parse(t.trim()); const k = Object.keys(o).sort().join(); if (k !== 'category,urgent' || !C.includes(o.category) || typeof o.urgent !== 'boolean') return null; return o; } catch { return null; } }\nfunction score(cases, outs) { let f = 0, p = 0; cases.forEach((c, i) => { const o = parse(outs[i]); if (o) { f++; if (o.category === c.category && o.urgent === c.urgent) p++; } }); return { formatPct: 100 * f / cases.length, passPct: 100 * p / cases.length }; }",
+  withRetry:
+    "async function withRetry(fn, { retries = 3, baseMs = 100, sleep }) { for (let a = 0; ; a++) { try { return await fn(); } catch (e) { if (!e.retryable || a >= retries) throw e; await sleep(baseMs * 2 ** a); } } }",
 };
 
 for (const [id, ex] of Object.entries(exercises)) {
-  test(`${id}: reference solution passes`, () => {
-    const results = ex.run(solutions[id as keyof typeof exercises]);
+  test(`${id}: reference solution passes`, async () => {
+    const results = await ex.run(solutions[id as keyof typeof exercises]);
     assert.deepEqual(results.filter((r) => !r.ok).map((r) => r.name), []);
   });
-  test(`${id}: starter does not pass everything`, () => {
-    const results = ex.run(ex.starter);
+  test(`${id}: starter does not pass everything`, async () => {
+    let results;
+    try { results = await ex.run(ex.starter); } catch { return; }
     assert.ok(results.some((r) => !r.ok));
   });
 }
+
+import { quizzes, recallDecks } from "../components/quizzes.ts";
+test("quizzes: answers in range, https remediation, every T0 skill covered", () => {
+  for (const q of Object.values(quizzes)) for (const it of q.items) {
+    assert.ok(it.answer >= 0 && it.answer < it.options.length, it.q);
+    assert.match(it.remediation.href, /^https:\/\//);
+  }
+  const skills = new Set(quizzes["t0-baseline"].items.map((i) => i.skill));
+  for (const s of ["TS async", "SQL", "git", "Docker", "HTTP", "JSON Schema"]) assert.ok(skills.has(s), s);
+  assert.ok(recallDecks["t0-1"].length >= 5);
+});

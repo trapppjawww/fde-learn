@@ -1,0 +1,117 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "t0-1-v1 · reference solution and recorded runs verified locally (CI pending) · live runs on Ollama qwen2.5:3b",
+  minutes: 150,
+  lab: { id: "t0-1", tag: "t0-1-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: six lessons, cost and temperature exercises, recall cards, lab t0-1-v1." },
+  ],
+};
+
+An LLM is a runtime you rent by the token. Before you build anything on it, you should be able to say roughly what it will
+cost, how fast it will be, and how much its output will vary. This module gives you those numbers.
+
+<Callout title="Worked examples first">
+Each lesson starts with a worked example. The exercises and the lab then take the help away. If you already know this
+material, skim it, do the two exercises, and go straight to the lab's prediction step.
+</Callout>
+
+## 1. Tokens, pricing and the context window
+
+Models read and write **tokens**: chunks of text that average about 4 characters, or ¾ of a word, in English. Code,
+numbers and other languages usually take more tokens per word. Providers price tokens **per million (MTok)**, with
+separate rates for input and output:
+
+| Model (2026-12-01) | Input $/MTok | Output $/MTok |
+|---|---|---|
+| gpt-6-luna | 0.10 | 0.50 |
+| claude-haiku-5-5 | 0.10 | 0.50 |
+| gemini-3.1-flash-lite | 0.25 | 1.50 |
+| gpt-6.1-terra | 1.00 | 5.00 |
+| claude-sonnet-5-5 | 2.00 | 10.00 |
+
+The full table, with long-context tiers, is in every lab's `pricing.json`.
+
+**Worked example.** A summary job sends 12,000 tokens in and gets 600 out, 400 times a day, for 30 days, at $0.10 / $0.50:
+
+```text
+per call  = 12,000 × 0.10/1e6 + 600 × 0.50/1e6 = $0.0012 + $0.0003 = $0.0015
+per month = 0.0015 × 400 × 30 = $18.00
+```
+
+The **context window** is the most tokens one request can hold (input plus output). Two things grow with it: cost, and
+latency, because the model must read everything before it writes. Some models also switch to a **long-context tier**
+above a threshold. For `gpt-6-luna`, once input passes 272K tokens, the *whole request* is billed at 2× input and 1.5×
+output.
+
+**Latency, roughly:** time to first token, plus output tokens ÷ output speed. Output is generated one token at a time,
+so a 2,000-token answer is slow even when the prompt is tiny.
+
+## 2. Sampling, temperature and non-determinism
+
+At each step the model scores every possible next token (the logits), turns the scores into probabilities with softmax,
+and samples one. **Temperature** divides the scores first. Low temperature sharpens the distribution, so the top token
+almost always wins. High temperature flattens it, so outputs vary more.
+
+<CodeExercise id="softmaxTemp" />
+
+Temperature 0 is close to greedy, but **not guaranteed to be identical every run**: batching and floating-point
+differences on the server can flip near-ties. In the lab's recorded runs, 20 calls at temperature 0 produced 2 distinct
+answers, and at 1.0 they produced 11. Design for variation. Tests should check properties ("valid JSON with these keys"),
+not exact strings.
+
+## 3. Messages, roles and chat templates
+
+Chat APIs take a list of messages with roles: **system** (standing instructions), **user** and **assistant**. Under the
+hood, a **chat template** turns that list into one token stream with special markers. Hosted APIs apply it for you. With
+local runtimes, a wrong template is a classic cause of a model that "ignores" the system prompt.
+
+APIs differ in shape. OpenAI-style APIs put the system prompt in `messages`. Anthropic's Messages API takes a separate
+`system` field and requires `max_tokens`. labkit hides this. You'll write it yourself in 0.3.
+
+## 4. Structured outputs and JSON Schema
+
+When code consumes the answer, ask for a **contract**, not prose. The weakest version is "reply in JSON". Stronger is
+showing the exact shape. Strongest is the provider's structured-output mode, where you pass a JSON Schema and the
+provider constrains decoding to it. Either way, **validate** what comes back. Module 0.2 measures how much a clear
+contract matters. Schemas come back in 0.3 and Track A.
+
+## 5. Reasoning models and thinking budgets
+
+Reasoning models generate hidden "thinking" tokens before they answer. **You pay for them as output tokens**, even though
+you never see them. A short visible answer can still cost many times what you'd expect. Most providers expose an effort
+or budget setting. The labs default to `LAB_REASONING_EFFORT=low`. Raise it only when a task measurably needs it, which
+is the kind of thing an eval (0.2) tells you.
+
+## 6. Prompt caching and why prefix stability matters
+
+If many requests start with the same long prefix (a system prompt, a document, a tool list), providers can cache it and
+bill those **cached input tokens** at a fraction of the price, often a tenth. The cache matches from the **start** of
+the prompt, so put stable content first and anything that changes (the user message, timestamps, IDs) last. A timestamp
+at the top of the system prompt silently turns caching off.
+
+Caching cuts *input* cost. If output dominates your bill, it barely helps. Check that with the exercise:
+
+<CodeExercise id="monthlyCost" />
+
+## Lab: predict, build, measure
+
+<LabLink id="t0-1" tag="t0-1-v1">fde-labs/labs/t0-1 @ t0-1-v1</LabLink>. Recorded mode needs no key and costs $0.
+
+```bash
+python predict.py          # 1. predict the three workloads' monthly cost BEFORE computing (writes predictions.json)
+$EDITOR starter/costs.py   # 2. estimate_tokens, call_cost (with cached input), monthly_cost
+python variance.py         # 3. 20 runs × 2 temperatures → runs/variance.svg
+python check.py            # all PASS = done
+```
+
+**Assessment:** your predictions must land within 20% of the computed cost, and your calculator must pass the tests.
+Then do the recall cards below today, and again in a few days.
+
+<RecallCards deck="t0-1" />
+
+<Checklist items={[
+  "I predicted all three workloads within 20%",
+  "My calculator handles cached input",
+  "I can explain why temperature 0 still varied",
+]} />

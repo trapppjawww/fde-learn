@@ -1,0 +1,95 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "t0-2-v2 · v0 0% and reference 90% dev / 80% holdout on Ollama qwen2.5:3b, recorded; verified locally (CI pending)",
+  minutes: 150,
+  lab: { id: "t0-2", tag: "t0-2-v2" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: four lessons, contract scorer exercise, lab t0-2 (now v2: secret-scan false positive on fixtures fixed) with 30 dev + 10 holdout cases." },
+  ],
+};
+
+"It looks better" is not evidence. In this module you rewrite a prompt and **measure** the change, which is the habit every
+later track builds on.
+
+## 1. Anatomy of a strong system prompt
+
+A prompt is a spec. A good one says:
+
+1. **Role and task:** who the model is and what one job it does.
+2. **Input:** what the user message contains.
+3. **Decision rules:** the definitions a new teammate would need. What counts as "urgent"? Where does "refund for a
+   cancelled plan" go?
+4. **Output contract:** the exact format, and nothing else.
+5. **A few examples:** only if they help (next lesson).
+
+**Worked example.** The lab's brittle prompt is one line:
+
+```text
+Classify this support ticket and tell me if it's urgent.
+```
+
+It reads fine, and on the 30-case eval it scores **0%**: every answer is friendly prose that no code can parse. The
+reference rewrite lists the five categories with what belongs in each, defines urgent as "harm happening now or within
+hours", and fixes a one-line JSON contract. Same small local model: **90%** on the dev set.
+
+## 2. Few-shot examples, and when they hurt
+
+Examples teach format and edge cases faster than rules do. They can also hurt:
+
+- the model **copies surface features**: same length, same category, same wording;
+- an unbalanced set **biases** the answer (three billing examples → more "billing");
+- they cost tokens on **every** call, though they do cache well if they're stable and placed early.
+
+Use two or three examples that cover different labels and at least one tricky case, then measure with and without them.
+
+## 3. Delimiters, XML and output contracts
+
+Separate instructions from data so the model can't confuse them. Use clear delimiters such as `<ticket>…</ticket>`,
+which Anthropic recommends. This also starts your defence against prompt injection, where text inside the data tries to
+give orders (Track D). Then define the output precisely:
+
+```text
+Reply with ONE line of JSON and nothing else, no code fences:
+{"category": "<billing|technical|account|cancellation|other>", "urgent": <true|false>}
+```
+
+A strict parser makes every format slip visible. Code fences, `"urgent": "false"`, `"Billing"`, an extra `reason` key
+all fail. That's deliberate. A downstream system would choke on them too.
+
+<CodeExercise id="triageScore" />
+
+## 4. Your first 30-case mini eval
+
+An eval is a dataset plus a scorer plus a number you compare:
+
+- **Dev set (30 cases):** iterate on it freely. Include easy cases, edge cases and the cases you got wrong last time.
+- **Holdout (10 cases):** don't look at it while you tune. Run it once at the end. If holdout is much worse than dev,
+  you overfit your prompt to the dev cases.
+- **Read the failures**, not just the score. Most fixes come from noticing a pattern ("every refund-for-cancellation goes
+  to billing").
+- **Small samples are noisy:** on 30 cases, one case is 3.3 points. Don't celebrate a 3-point lift.
+
+## Lab: refactor the brittle prompt, and prove it
+
+<LabLink id="t0-2" tag="t0-2-v2">fde-labs/labs/t0-2 @ t0-2-v2</LabLink>
+
+```bash
+python eval.py prompts/v0_brittle.txt --failures       # recorded: watch v0 fail, $0
+$EDITOR starter/prompt_v1.txt                          # your rewrite
+LAB_PROVIDER=ollama LAB_MODEL=qwen2.5:3b python eval.py starter/prompt_v1.txt --failures
+LAB_PROVIDER=ollama LAB_MODEL=qwen2.5:3b python eval.py starter/prompt_v1.txt --set holdout   # once
+python check.py
+```
+
+Scoring your own prompt needs a live model, because recordings only exist for prompts already run. The $0 route is
+Ollama: install it and run `ollama pull qwen2.5:3b` (full setup in L.7). OpenRouter `:free` models and the Gemini free tier
+also work, within their rate limits (L.3). Any paid provider works too: 40 short calls cost well under a cent on a small
+model.
+
+**Assessment:** at least 70% pass rate on the holdout set. The reference gets 80% on the same small model.
+
+<Checklist items={[
+  "v1 beats v0 on the dev set, and I read every remaining failure",
+  "I ran the holdout once, after tuning",
+  "Holdout pass rate is at least 70%",
+]} />

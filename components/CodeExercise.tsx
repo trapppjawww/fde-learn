@@ -13,10 +13,10 @@ export function CodeExercise({ id }: { id: keyof typeof exercises }) {
   const [results, setResults] = useState<TestResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const run = () => {
+  const run = async () => {
     try {
       setError(null);
-      setResults(ex.run(code));
+      setResults(await ex.run(code));
     } catch (e) {
       setResults(null);
       setError(e instanceof Error ? e.message : String(e));

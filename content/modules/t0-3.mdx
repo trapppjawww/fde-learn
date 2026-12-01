@@ -1,0 +1,62 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "t0-3-v1 · 12 graded tests against a local mock server, verified locally (CI pending) · try_live.py checked on Ollama",
+  minutes: 120,
+  lab: { id: "t0-3", tag: "t0-3-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: 12-question baseline quiz with remediation links, async retry exercise, timed lab t0-3-v1." },
+  ],
+};
+
+This is a **diagnostic**, not a gate. It checks the engineering the rest of the course assumes: async code in Python and
+TypeScript, HTTP, JSON Schema, git, Docker and SQL. A miss unlocks a remediation link. It doesn't block you.
+
+<Callout tone="ok" title="Testing out">
+Already ship production code? Take this module **first**. If the quiz and the lab come back clean, skim 0.1 and 0.2
+for the cost and eval habits, and move on to Track A.
+</Callout>
+
+## Part 1: quiz (about 15 minutes)
+
+<Quiz id="t0-baseline" />
+
+## Part 2: async retries in the browser (about 10 minutes)
+
+The same retry logic you'll write in Python, here in JavaScript:
+
+<CodeExercise id="withRetry" />
+
+## Part 3: timed lab, a REST client with retries (90-minute target)
+
+<LabLink id="t0-3" tag="t0-3-v1">fde-labs/labs/t0-3 @ t0-3-v1</LabLink>. No key, no network: a local mock server
+plays both API styles and injects 429s, 5xx errors, slow responses and broken bodies.
+
+Build `starter/client.py`. Its docstring is the spec, and `tests/test_client.py` is the contract:
+
+- **HTTP:** OpenAI-style and Anthropic-style requests (the right headers, the `system` field, `max_tokens`).
+- **Retries:** retry 429/5xx/timeouts with exponential backoff, honour `Retry-After`, never retry 400/401.
+- **Schema:** validate the parsed answer against a JSON Schema and raise a clear error.
+- **Async:** `complete_many` runs requests concurrently with a cap.
+- **Security:** the key never appears in errors, logs or `repr`.
+
+```bash
+python diagnostic.py start     # start the clock
+$EDITOR starter/client.py
+python diagnostic.py grade     # per-skill result + remediation links
+python check.py
+LAB_PROVIDER=ollama LAB_MODEL=qwen2.5:3b python try_live.py   # optional: your client against a real model, $0
+```
+
+**Assessment:** auto-graded per skill. Anything you miss comes with a link to review. Fix it, regrade, and carry on;
+nothing is locked.
+
+<Callout tone="warn" title="Remember from L.3">
+A 429 isn't always "slow down". OpenAI also returns 429 when your spend limit is hit, and Anthropic returns 400 for a
+limit you set. Retrying a spend stop only wastes time. labkit tells them apart, and your client shouldn't loop on them.
+</Callout>
+
+<Checklist items={[
+  "Quiz: every skill fluent, or remediation links reviewed and retaken",
+  "Lab: all 12 tests pass",
+  "I know which of my gaps to close during Track A",
+]} />
