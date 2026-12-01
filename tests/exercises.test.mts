@@ -227,6 +227,37 @@ const solutions: Record<keyof typeof exercises, string> = {
   if (kind === 'new-protocol' || kind === 'new-auth') return 'new-adapter';
   return 'refuse-one-off';
 }`,
+
+  labTokensLeft: String.raw`function tokensLeft(used, budget) {
+  return Math.max(0, budget - used);
+}`,
+  compactTurns: String.raw`function compactTurns(turns, keepLast) {
+  if (keepLast >= turns.length) return turns.slice();
+  const early = turns.slice(0, turns.length - keepLast);
+  const tail = turns.slice(turns.length - keepLast);
+  const kept = [];
+  for (const t of early) {
+    const c = t.content || '';
+    if (c.startsWith('READ ERROR:')) kept.push({ ...t, content: 'ERROR: ' + c.split('\n')[0] });
+    else if (c.startsWith('READ [')) kept.push({ ...t, content: 'NOTE: ' + c.split('\n')[0] });
+  }
+  return kept.concat(tail);
+}`,
+  cachePrefixStable: String.raw`function prefixStable(systemA, systemB) {
+  return systemA === systemB;
+}`,
+  jitPick: String.raw`function jitPick(query, teasers) {
+  const words = (s) => (s.toLowerCase().match(/[a-z0-9]{3,}/g) || []);
+  const q = words(query);
+  if (!q.length || !teasers.length) return null;
+  let best = null, bestScore = 0;
+  for (const t of teasers) {
+    const hay = new Set(words((t.title || '') + ' ' + (t.teaser || '')));
+    const score = q.filter((w) => hay.has(w)).length;
+    if (score > bestScore) { bestScore = score; best = t.id; }
+  }
+  return bestScore > 0 ? best : null;
+}`,
 };
 
 for (const [id, ex] of Object.entries(exercises)) {

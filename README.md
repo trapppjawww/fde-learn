@@ -50,6 +50,6 @@ turned off with `npx next telemetry disable` (it's build tooling; the site itsel
 Ready modules have a lesson, in-browser exercises where they help, and a tagged lab in `fde-labs`.
 The rest of the blueprint still renders as an outline stub.
 
-- **Ready:** L-min (L.1–L.4, `lab-0-v4`); T0 (0.1–0.3); A1 with L.6 and L.7 (`a1-v2`); A2 with L.5 (`a2-v1`); E1 (`e1-v1`); D1 with L.8 (`d1-v1`); C1–C3 (`c1-v1`, `c2-v1`, `c3-v1`); A5 (`a5-v1`); D2 with L.9 (`d2-v1`); D3 with L.10 (`d3-v1`). **Stage 1 lessons and labs are complete.** Stage 2: A3 (`a3-v1`); C5 with L.11 (`c5-v1`); D4 (`d4-v1`); E2 (`e2-v1`); E3 (`e3-v1`). **Stage 2 lessons and labs are complete** (F5–F6 stay parked).
+- **Ready:** L-min (L.1–L.4, `lab-0-v4`); T0 (0.1–0.3); A1 with L.6 and L.7 (`a1-v2`); A2 with L.5 (`a2-v1`); E1 (`e1-v1`); D1 with L.8 (`d1-v1`); C1–C3 (`c1-v1`, `c2-v1`, `c3-v1`); A5 (`a5-v1`); D2 with L.9 (`d2-v1`); D3 with L.10 (`d3-v1`). **Stage 1 lessons and labs are complete.** Stage 2: A3 (`a3-v1`); C5 with L.11 (`c5-v1`); D4 (`d4-v1`); E2 (`e2-v1`); E3 (`e3-v1`). **Stage 2 lessons and labs are complete** (F5–F6 stay parked). Stage 3: A4 (`a4-v1`).
 - **F1–F4** (and Stage 2 F5–F6) stay parked; format still being decided.
 - CI for the labs and the site is written locally on a `ci-pending` branch and has not been pushed.

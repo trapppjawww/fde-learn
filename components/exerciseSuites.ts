@@ -1530,5 +1530,97 @@ export const exercises = {
     },
     solutionNote: "Put plant differences you can name in a profile. Write a new adapter only when the protocol changes. Do not fork the agent for one work order or one site name — that is the octopus.",
   },
+  labTokensLeft: {
+    title: "How much of the attention budget is left?",
+    prompt:
+      "Write tokensLeft(used, budget). Return budget - used when that is non-negative, otherwise 0. used and budget are lab tokens (four characters, rounded up, counted elsewhere).",
+    language: "javascript",
+    height: 160,
+    starter:
+      "function tokensLeft(used, budget) {\n  return budget;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return tokensLeft;`)();
+      return [
+        { name: "7195 used of 9000 leaves 1805", ok: f(7195, 9000) === 1805 },
+        { name: "exactly on the budget leaves 0", ok: f(9000, 9000) === 0 },
+        { name: "going over the budget still reports 0, not a negative", ok: f(9200, 9000) === 0 },
+        { name: "an unused budget is intact", ok: f(0, 9000) === 9000 },
+      ];
+    },
+    solutionNote: "The window is a budget, not a suggestion. Once you are over, later checkpoints do not get 'a little more room' — they get zero.",
+  },
+  compactTurns: {
+    title: "Compact old turns and keep the errors",
+    prompt:
+      "Write compactTurns(turns, keepLast). Each turn is {role, content}. Keep the last keepLast turns in full. Replace earlier turns whose content starts with 'READ [' or 'READ ERROR:' with a short line: facts as 'NOTE: ' + the first line, errors as 'ERROR: ' + the first line. Other early turns are dropped. Return the compacted list in order (kept early notes/errors first, then the tail).",
+    language: "javascript",
+    height: 260,
+    starter:
+      "function compactTurns(turns, keepLast) {\n  return turns.slice(-keepLast);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return compactTurns;`)();
+      const turns = [
+        { role: "user", content: "READ [memo] Budget\nBODY:\nUSD 48000" },
+        { role: "user", content: "READ ERROR: unknown document 'memo-tpyo'" },
+        { role: "user", content: "hallway gossip, ignore" },
+        { role: "user", content: "CHECKPOINT status: what next?" },
+        { role: "assistant", content: "ACTION read" },
+      ];
+      const out = f(turns, 2) as { role: string; content: string }[];
+      const texts = (out || []).map((t: { content: string }) => t.content);
+      return [
+        { name: "the tail of keepLast turns is preserved in full", ok: texts.slice(-2).join("|") === "CHECKPOINT status: what next?|ACTION read" },
+        { name: "an earlier read is distilled, not dropped silently", ok: texts.some((c: string) => /^NOTE: READ \[memo\]/.test(c)) },
+        { name: "an earlier read error is kept so the agent can recover", ok: texts.some((c: string) => c === "ERROR: READ ERROR: unknown document 'memo-tpyo'" || c.startsWith("ERROR: READ ERROR:")) },
+        { name: "unrelated early chatter is dropped", ok: !texts.some((c: string) => c.includes("hallway gossip")) },
+        { name: "a keepLast as large as the list is a no-op", ok: JSON.stringify(f(turns, 10)) === JSON.stringify(turns) },
+      ];
+    },
+    solutionNote: "Compaction is not 'delete everything older than N'. Official facts and errors have to survive in a shorter form.",
+  },
+  cachePrefixStable: {
+    title: "Is the system prompt still a cache-friendly prefix?",
+    prompt:
+      "Write prefixStable(systemA, systemB). Return true only when the two system prompts are exactly equal. A cache-friendly prefix cannot change mid-run (no timestamps, no growing catalog).",
+    language: "javascript",
+    height: 160,
+    starter:
+      "function prefixStable(systemA, systemB) {\n  return true;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return prefixStable;`)();
+      const base = "You reconstruct a timeline under a token budget.";
+      return [
+        { name: "identical prefixes are stable", ok: f(base, base) === true },
+        { name: "a timestamp appended mid-run is not stable", ok: f(base, base + "\nRan at 12:00") === false },
+        { name: "a growing catalog in the system prompt is not stable", ok: f(base, base + "\nDocs: memo-1, memo-2") === false },
+        { name: "whitespace-only drift still breaks an exact-prefix cache", ok: f(base, base + " ") === false },
+      ];
+    },
+    solutionNote: "Exact-prefix caches fail the moment the system prompt changes. Put changing state in notes or the tail, not in the prefix.",
+  },
+  jitPick: {
+    title: "Just-in-time: which document should you read?",
+    prompt:
+      "Write jitPick(query, teasers). teasers is a list of {id, title, teaser}. Return the id of the teaser whose title or teaser best matches the query (most overlapping words of length 3+; ties go to the earlier item). Return null when nothing overlaps. Never return an id that was not in the teaser list.",
+    language: "javascript",
+    height: 240,
+    starter:
+      "function jitPick(query, teasers) {\n  return teasers[0] && teasers[0].id;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return jitPick;`)();
+      const teasers = [
+        { id: "draft", title: "Budget draft (do not use for sign-off)", teaser: "A working draft. Not the signed approval." },
+        { id: "final", title: "Final budget approval (signed)", teaser: "The signed final approval memo. Open the body for the signer." },
+        { id: "faq", title: "Budget process FAQ", teaser: "Generic process notes. Long on purpose." },
+      ];
+      return [
+        { name: "a query about the signed approval picks the final memo", ok: f("Who signed the final budget approval?", teasers) === "final" },
+        { name: "a query about the draft picks the draft", ok: f("Where is the budget draft?", teasers) === "draft" },
+        { name: "an unrelated query with no overlap returns null", ok: f("tide table reprint", teasers) === null },
+        { name: "an empty teaser list returns null", ok: f("signed approval", []) === null },
+      ];
+    },
+    solutionNote: "Just-in-time retrieval opens one teaser at a time. Preloading the archive, or always taking teasers[0], is how the naive policy wastes the budget.",
+  },
 } satisfies Record<string, Exercise>;
 

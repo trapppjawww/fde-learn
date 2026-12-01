@@ -1,0 +1,38 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "a4-v1 · fictional Project Lantern / Harbor Watch archives only (reserved .example emails, 555-010 phones). 9000 lab-token budget (4 characters = 1 token). Practice: budgeted 6/6 in 7195 lab tokens, naive preload 2/6 then over budget. Sealed holdout: budgeted 6/6 in 6253, naive 3/6 over budget. Starter: preloads the archive, JSON report. Optional agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "a4", tag: "a4-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: attention budget, cache-friendly prefix, just-in-time retrieval, compaction and notes; budget, prefix, JIT and compact-turns exercises; lab a4-v1 (long-horizon archive task, naive preload vs compaction plus notes)." },
+  ],
+};
+
+The context window is a **finite attention budget**, not a junk drawer. A working agent that appends every tool body and preloads the archive will spend that budget on drafts, FAQs and weekly notes, then fail the last questions. This module is how you **treat context as a budget**, **retrieve just in time**, **compact with notes**, and **keep a cache-friendly prefix**.
+
+The lab is a fictional office archive. The graded path is local and **$0**: a deterministic stub that can only use facts visible in the prompt you assembled. Emails use reserved `.example` domains. Phones use the 555-010 range reserved for fiction. There is no real customer archive and no real personal data.
+
+## 1. Context rot and the attention budget
+
+Every token you send is a token the model has to attend to. As the history grows, earlier facts get noisy — **context rot** — and a hard cap will stop the run outright. In the lab, one **lab token is four characters, rounded up**. The practice run has **9000** of them for six checkpoints. The official naive policy preloads every document, stays under the cap for a couple of answers, then stops over budget at 2/6. A policy that stays at 7195 lab tokens finishes 6/6.
+
+<CodeExercise id="labTokensLeft" />
+
+## 2. System prompt altitude and a cache-friendly prefix
+
+The system prompt should sit at the right **altitude**: the role, the tools, the rule "official beats draft," not a changing catalog of document ids. For **KV-cache** hits, that prefix must be **byte-for-byte stable** and **append-only** for the rest of the run. A timestamp, a growing "docs so far" list, or a preload of the archive in the system message is a cache miss and a budget leak.
+
+<CodeExercise id="cachePrefixStable" />
+
+## 3. Just-in-time context, compaction and notes
+
+**Just-in-time retrieval** means `search` returns teasers and `read` opens one body. Search teasers in the lab are vague on purpose — they will not leak the signer or the figure. Stuffing the whole archive into the first prompt is the naive failure mode.
+
+When a body has been read, **distill it into a note** (the fact and its source id) and **compact** the raw body out of later prompts. **Keep errors in the notes** so the agent can recover from a typo'd id instead of repeating it blindly. Structured note-taking is also how a later turn, or a sub-agent, starts from memory without replaying the whole trace.
+
+The 12-factor line is the same idea in different words: **own your context window**. You decide what is in the prompt, not the default logger.
+
+<CodeExercise id="jitPick" />
+<CodeExercise id="compactTurns" />
+
+The write-up the exam grades is the comparison you would send a stakeholder: naive vs compaction plus notes, tokens used, whether you stayed under the budget, and the trade-off you accepted (a sloppy note can drop a fact; preloading drops the rest of the task).

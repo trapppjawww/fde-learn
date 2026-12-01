@@ -29,6 +29,7 @@ import L11, { meta as l11 } from "@/content/modules/l-11.mdx";
 import D4, { meta as d4 } from "@/content/modules/d4.mdx";
 import E2, { meta as e2 } from "@/content/modules/e2.mdx";
 import E3, { meta as e3 } from "@/content/modules/e3.mdx";
+import A4, { meta as a4 } from "@/content/modules/a4.mdx";
 
 export type ChangelogEntry = { date: string; note: string };
 export type ModuleMeta = {
@@ -69,6 +70,7 @@ export const content: Record<string, { Body: ComponentType; meta: ModuleMeta }> 
   "D4": { Body: D4, meta: d4 as ModuleMeta },
   "E2": { Body: E2, meta: e2 as ModuleMeta },
   "E3": { Body: E3, meta: e3 as ModuleMeta },
+  "A4": { Body: A4, meta: a4 as ModuleMeta },
 };
 
 export const OUTLINE_CHANGELOG: ChangelogEntry[] = [
