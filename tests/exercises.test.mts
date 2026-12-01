@@ -109,6 +109,14 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function swapModel(config, model) { const out = {}; for (const k of Object.keys(config)) out[k] = config[k]; out.model = model; return out; }",
   dashboardReady:
     "function dashboardReady(html) { const t = String(html||'').toLowerCase(); const need = ['pass rate','n=','95%','customer','$0']; if (!need.every(m => t.includes(m))) return false; return t.includes('blocked') || t.includes('do not ship') || t.includes('passed'); }",
+  pricedCall:
+    "function pricedCall(model, inputTokens, outputTokens) { const t = { 'gpt-6-luna': {in:0.1,out:0.5,cut:272000,ain:0.2,aout:0.75}, 'gpt-6.1-terra': {in:1,out:5,cut:272000,ain:2,aout:7.5} }[model]; const inP = inputTokens > t.cut ? t.ain : t.in; const outP = inputTokens > t.cut ? t.aout : t.out; return (inputTokens * inP + outputTokens * outP) / 1e6; }",
+  cascadeBill:
+    "function cascadeBill(events) { const rate = {cheap:{in:0.1,out:0.5}, expensive:{in:1,out:5}, cache:{in:0,out:0}}; return events.reduce((s,e) => { const r = rate[e.kind]; return s + (e.input*r.in + e.output*r.out)/1e6; }, 0); }",
+  parallelMs:
+    "function wallMs(delays, parallel) { if (!delays.length) return 0; return parallel ? Math.max(...delays) : delays.reduce((a,b) => a+b, 0); }",
+  alarmStop:
+    "function allowNext(state, caps) { return state.steps < caps.maxSteps && state.usd <= caps.maxUsd; }",
 
 };
 

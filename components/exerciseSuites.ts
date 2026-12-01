@@ -1262,4 +1262,92 @@ export const exercises = {
     },
     solutionNote: "The page has to state the rate, the sample size, the interval, the customer impact, the ship-or-block call, and that the run cost $0.",
   },
+
+  pricedCall: {
+    title: "Price one call from the Research table",
+    prompt:
+      "Write pricedCall(model, inputTokens, outputTokens) in USD. Use these pricing.json rates (Research, 2026-12-01, USD per 1M tokens). gpt-6-luna: 0.1 in / 0.5 out; when inputTokens is strictly greater than 272000 the WHOLE request is 0.2 / 0.75. gpt-6.1-terra: 1 / 5; above 272000 the WHOLE request is 2 / 7.5.",
+    language: "javascript",
+    height: 200,
+    starter:
+      "function pricedCall(model, inputTokens, outputTokens) {\n  // return USD for one call\n  return 0;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return pricedCall;`)();
+      const near = (a: unknown, b: number) => typeof a === "number" && Math.abs(a - b) < 1e-8;
+      return [
+        { name: "terra 800 in / 200 out is $0.0018", ok: near(f("gpt-6.1-terra", 800, 200), 0.0018) },
+        { name: "the same tokens on luna are $0.00018", ok: near(f("gpt-6-luna", 800, 200), 0.00018) },
+        { name: "luna at 272000 input stays on the base rate", ok: near(f("gpt-6-luna", 272000, 0), 0.0272) },
+        { name: "one extra input token bills the WHOLE request at the long-context rate", ok: near(f("gpt-6-luna", 272001, 0), 0.0544002), hint: "above-tier prices apply to the whole request, not just the overflow" },
+      ];
+    },
+    solutionNote: "The long-context tier is a cliff, not a split: 272,001 input tokens on luna cost twice the 272,000-token call, not one token more.",
+  },
+
+  cascadeBill: {
+    title: "Bill a cache-and-cascade workload",
+    prompt:
+      "Write cascadeBill(events). Each event is {kind: 'cache'|'cheap'|'expensive', input, output}. A cache hit costs 0. Cheap is gpt-6-luna at $0.10 / $0.50 per 1M tokens. Expensive is gpt-6.1-terra at $1 / $5 per 1M. Return the total USD. Every event here is under the long-context limit.",
+    language: "javascript",
+    height: 200,
+    starter:
+      "function cascadeBill(events) {\n  // events = [{kind, input, output}, ...]\n  return 0;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return cascadeBill;`)();
+      const near = (a: unknown, b: number) => typeof a === "number" && Math.abs(a - b) < 1e-8;
+      const expensive24 = Array.from({ length: 24 }, () => ({ kind: "expensive", input: 800, output: 200 }));
+      const mixed = [
+        ...Array.from({ length: 4 }, () => ({ kind: "cache", input: 800, output: 200 })),
+        ...Array.from({ length: 14 }, () => ({ kind: "cheap", input: 800, output: 80 })),
+        ...Array.from({ length: 6 }, () => ({ kind: "expensive", input: 800, output: 200 })),
+      ];
+      return [
+        { name: "cache hits are $0", ok: near(f([{ kind: "cache", input: 800, output: 200 }]), 0) },
+        { name: "24 expensive 800/200 calls are $0.0432", ok: near(f(expensive24), 0.0432) },
+        { name: "4 cache + 14 luna + 6 terra is $0.01248", ok: near(f(mixed), 0.01248), hint: "luna 800/80 is $0.00012; terra 800/200 is $0.0018" },
+      ];
+    },
+    solutionNote: "That mixed workload is a 71% cut versus always-terra. Caching alone (20 remaining terra calls) would only be a 17% cut — not enough for the lab's 50% bar.",
+  },
+
+  parallelMs: {
+    title: "Serial vs parallel tool waits",
+    prompt:
+      "Write wallMs(delays, parallel). delays is an array of simulated tool waits in milliseconds, measured on this box. If parallel is false, return the sum. If parallel is true, the tools are independent: return the maximum. An empty list is 0.",
+    language: "javascript",
+    height: 160,
+    starter:
+      "function wallMs(delays, parallel) {\n  return 0;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return wallMs;`)();
+      return [
+        { name: "no tools is 0", ok: f([], true) === 0 && f([], false) === 0 },
+        { name: "two 80ms tools are 160ms in series", ok: f([80, 80], false) === 160 },
+        { name: "the same two tools are 80ms in parallel", ok: f([80, 80], true) === 80 },
+        { name: "parallel of 80, 40, 40 is 80", ok: f([80, 40, 40], true) === 80 },
+      ];
+    },
+    solutionNote: "These waits are a local stand-in for I/O. Quote them as measured on this box, not as a hosted-API latency.",
+  },
+
+  alarmStop: {
+    title: "Stop a runaway loop before the next call",
+    prompt:
+      "Write allowNext(state, caps). state is {steps, usd}; caps is {maxSteps, maxUsd}. Return true only if another model call is allowed: steps is still below maxSteps, and usd has not already gone strictly above maxUsd.",
+    language: "javascript",
+    height: 160,
+    starter:
+      "function allowNext(state, caps) {\n  return true;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return allowNext;`)();
+      return [
+        { name: "3 of 4 steps, under the dollar cap, may continue", ok: f({ steps: 3, usd: 0.001 }, { maxSteps: 4, maxUsd: 0.01 }) === true },
+        { name: "4 of 4 steps must stop", ok: f({ steps: 4, usd: 0 }, { maxSteps: 4, maxUsd: 1 }) === false },
+        { name: "already over the dollar cap must stop", ok: f({ steps: 1, usd: 0.02 }, { maxSteps: 8, maxUsd: 0.01 }) === false },
+        { name: "exactly at the dollar cap may continue", ok: f({ steps: 1, usd: 0.01 }, { maxSteps: 8, maxUsd: 0.01 }) === true, hint: "stop when usd is strictly greater than maxUsd" },
+      ];
+    },
+    solutionNote: "The alarm has to fire in your code, on this request, before a provider spend limit (which always lags) has to.",
+  },
 } satisfies Record<string, Exercise>;
+

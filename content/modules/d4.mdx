@@ -1,0 +1,62 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "d4-v1 · deterministic completers priced from pricing.json (Research, 2026-12-01; gpt-6-luna $0.10/$0.50, gpt-6.1-terra $1.00/$5.00 per 1M tokens). Practice: cost cut 52.8% ($0.004652 → $0.002195), 24/24, wall 2655 → 1857 ms measured on this box (80 ms simulated tool waits; no hosted API). Sealed holdout: cost cut 53.4% ($0.002192 → $0.001022), 12/12. Starter: 0% cut, JSON report, alarm does not trip. Optional agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "d4", tag: "d4-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: four lessons, priced-call, cascade, parallel and budget-alarm exercises; lab d4-v1 (cut priced cost 50% with no eval drop, before-and-after report)." },
+  ],
+};
+
+A support agent that always calls the large model, never caches a repeat, and waits for each tool in turn can still get every eval case right — and still be the wrong system to ship. This module is how you **cut cost and latency without losing quality**, and how you **prove it** with a before-and-after report a stakeholder can read.
+
+The graded path is **local and $0**. "Cheap" and "expensive" in the lab are deterministic completers. Token counts use a chars/4 envelope so the dollars stay reproducible. The dollars themselves come from this lab's `pricing.json` — the Research table, standard on-demand rates, checked 2026-12-01 — through `labkit.pricing.estimate_cost`. Wall times are **measured on this box**. Tool lookups sleep 80 ms to stand in for I/O. Those numbers are not a hosted-API latency, and the report has to say so.
+
+## 1. Token accounting per request
+
+Every model call is a small invoice: input tokens at the model's input rate, output tokens at its output rate, in **USD per million tokens**. On 2026-12-01, `pricing.json` lists `gpt-6-luna` at $0.10 / $0.50 and `gpt-6.1-terra` at $1.00 / $5.00. The same 800 input + 200 output tokens cost $0.00018 on luna and $0.0018 on terra — a 10× gap, not a rounding error.
+
+Two details from that table are easy to miss. First, a long-context **"above" tier** (luna and terra: 272,000 input tokens) applies to the **whole request** when the prompt is strictly longer than the cutoff, not just to the overflow. One extra token can double the bill. Second, hidden reasoning ("thinking") tokens are billed as **output** even though you never see them. The lab's deterministic completers have none; a live reasoning model would.
+
+Local and recorded runs still cost $0 to run. The report's dollar column is a **priced-as** figure: what those token counts would have cost on the billed model in `pricing.json`. Do not mix that column with actual spend, and do not invent a rate that is not in the file.
+
+<CodeExercise id="pricedCall" />
+
+## 2. Caching and model cascades
+
+Two levers do most of the work on a repetitive support workload.
+
+An **exact-match response cache** (normalize the question, store the answer) makes a repeat $0 because the model is not called at all. Provider prompt-prefix caching is a different mechanism, with its own cached-input rate. `pricing.json` does not list one, so this lab does not invent one. If you later bill a live cached-input discount, look up the current rate and put it in your own table; do not pretend the Research file already has it.
+
+A **model cascade** sends easy work to luna and policy-sensitive work (refunds, returns, exceptions, defects) to terra. A cheap-first cascade that always tries luna and escalates on a bad draft also works, but you pay luna *and* terra on the hard cases. Routing the hard cases first is cheaper: one call, not two. The lab's cheap completer rubber-stamps refunds; if you send everything to luna you will cut cost and **fail** the eval. Caching alone, still on terra, will not reach a 50% cut on this set either. You need both levers, and you need the score to stay at 24/24.
+
+<CodeExercise id="cascadeBill" />
+
+## 3. Parallel tool calls and streaming UX
+
+If two tool calls do not depend on each other — "status of ORD-100" and "standard shipping time" — waiting for them in series is leftover latency. Run them together and the wait is the **max**, not the sum. In the lab, each lookup sleeps 80 ms on this box; two independent lookups are ~160 ms in series and ~80 ms in parallel. Quote that as **measured on this box**, not as "the API is twice as fast."
+
+Streaming is a different number: **time-to-first-byte** (or time-to-first-token) versus total time. A stakeholder who waits 2 seconds for the first word has a worse experience than one who sees a token at 200 ms and the rest arriving after. `stream.py` in the lab is a local generator that sleeps before each chunk so you can measure the gap. It is not a hosted model's first-token time.
+
+<CodeExercise id="parallelMs" />
+
+## 4. Budgets and runaway-loop alarms
+
+L.6 taught a step and dollar budget so a looping agent stops in **your** code, before a provider spend limit (which always lags) has to. In production that budget is also an **alarm**: when a request hits the cap, you stop, you record why, and you do not keep paying for "search everything again." The lab plants a ten-step loop; the reference `RequestBudget` trips at 4 steps. The starter never trips, which is a fail.
+
+The cap is per request, not per session. A session cap would eventually fire on honest traffic. A per-request cap stops a runaway without punishing a long eval run.
+
+<CodeExercise id="alarmStop" />
+
+## Lab: cut 50%, keep the score, write the report
+
+<LabLink id="d4" tag="d4-v1">fde-labs/labs/d4 @ d4-v1</LabLink>. The naive baseline always bills terra, never caches, and calls tools in series. It scores 24/24 and costs $0.004652 on the practice set at the Research rates. The reference path — cache, cascade, parallel tools, a request budget — costs $0.002195 (a 52.8% cut), still 24/24, and is faster on this box (2655 → 1857 ms in the verification run; tool waits simulated; no hosted API). A sealed 12-case holdout must also clear 50% with no score drop (reference: 53.4%, 12/12).
+
+The report has to show both pass rates, both dollar totals, the 50% bar, the luna and terra rates from `pricing.json` (2026-12-01), that actual spend was $0, and that the wall times were measured on this box. SHIP only when the cost cut is at least 50% **and** the after pass rate is at least the before pass rate. Anything else is DO NOT SHIP.
+
+```bash
+python bench.py --target solution     # reference path, $0
+$EDITOR starter/cache.py starter/router.py starter/budget_alarm.py starter/pipeline.py starter/report.py
+python bench.py                       # your path vs the naive baseline
+python check.py
+```
