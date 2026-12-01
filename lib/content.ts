@@ -32,13 +32,17 @@ import E3, { meta as e3 } from "@/content/modules/e3.mdx";
 import A4, { meta as a4 } from "@/content/modules/a4.mdx";
 import A6, { meta as a6 } from "@/content/modules/a6.mdx";
 import A7, { meta as a7 } from "@/content/modules/a7.mdx";
+import F1, { meta as f1 } from "@/content/modules/f1.mdx";
+import F2, { meta as f2 } from "@/content/modules/f2.mdx";
+import F3, { meta as f3 } from "@/content/modules/f3.mdx";
+import F4, { meta as f4 } from "@/content/modules/f4.mdx";
 
 export type ChangelogEntry = { date: string; note: string };
 export type ModuleMeta = {
   lastVerified: string;
   verifiedWith: string;
   minutes: number;
-  lab?: { id: string; tag: string };
+  lab?: { id: string; tag?: string };
   changelog: ChangelogEntry[];
 };
 
@@ -75,6 +79,10 @@ export const content: Record<string, { Body: ComponentType; meta: ModuleMeta }> 
   "A4": { Body: A4, meta: a4 as ModuleMeta },
   "A6": { Body: A6, meta: a6 as ModuleMeta },
   "A7": { Body: A7, meta: a7 as ModuleMeta },
+  "F1": { Body: F1, meta: f1 as ModuleMeta },
+  "F2": { Body: F2, meta: f2 as ModuleMeta },
+  "F3": { Body: F3, meta: f3 as ModuleMeta },
+  "F4": { Body: F4, meta: f4 as ModuleMeta },
 };
 
 export const OUTLINE_CHANGELOG: ChangelogEntry[] = [

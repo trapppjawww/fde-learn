@@ -1,0 +1,57 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "F2 site module plus an ungraded scope-doc review script in fde-labs/labs/f2 (stub path $0; optional model through labkit). No auto-grading. Not run in CI. Fictional Hearth & Tally transcript only.",
+  minutes: 150,
+  lab: { id: "f2" },
+  changelog: [
+    { date: "2026-12-01", note: "First written version: scoping lessons, rubric, self-assessment checklist, and an optional ungraded sponsor review (no CI grade)." },
+  ],
+};
+
+Discovery that never becomes a scope is just notes. This module is how you **turn discovery into a scoped, sequenced plan** and **agree on eval-backed validation criteria before anyone writes delivery code**.
+
+You will work from a **fictional** discovery transcript at Hearth & Tally (the same invented shop as F1). Reserved `.example` emails, 555-010 phones, no real customer, no real personal data. The optional review script is **not graded** and is **not run in CI**.
+
+## 1. Success metrics and validation criteria
+
+A scope without validation is a hope. Write criteria a sceptic can check: time to a correct register row, clerk accept rate, zero unattended emails sent. "The council liked the demo" is not a criterion. If you will need an eval set later, name what a case is (a form, a gold register row) now.
+
+## 2. A one-page scope
+
+One page, not a deck. It should hold: the real problem, the first slice, what is out of scope, constraints, validation criteria, owners, and a date that is honest (demo, not launch). If it cannot be read in five minutes, it is not a scope doc yet.
+
+## 3. Estimation and backlog
+
+Sequence the work so the first slice could be demoed if everything else slipped. "Chatbot for the archive" is not a first slice. "Draft a register row from a counter form, locally, for a clerk to accept" might be. Estimates are ranges with a risk, not a single heroic number.
+
+## 4. Risk register and saying no
+
+Write the union email rule, the $0 hosted-API constraint, and the existing spreadsheet macro as risks or dependencies, not as footnotes. Saying no to a production launch on 16 December 2026 is protecting delivery. Saying no to throwing away Quin's macro is the same move.
+
+## 5. Optional review
+
+Write `scope.md` from [transcript.md](https://github.com/trapppjawww/fde-labs/blob/main/labs/f2/transcript.md), then in [fde-labs/labs/f2](https://github.com/trapppjawww/fde-labs/tree/main/labs/f2) run `python roleplay.py --stub scope.md`. A live model is optional. Use the output as a second pair of eyes, not a grade.
+
+## Rubric
+
+Score each row 0, 1, or 2. A strong pass is 10/12 or better. A mentor or a careful peer can apply the same grid; there is no auto-grade.
+
+| Criterion | 0 | 1 | 2 |
+|---|---|---|---|
+| Problem | Restates the chatbot ask | Mentions overtime or forms, still hedged | Night-time re-typing is the problem; the chatbot is out of scope or later |
+| First slice | Everything in one go | A slice with no boundary | A first slice a clerk could use at the counter |
+| Validation | None, or "we'll know it when we see it" | Metrics with no how | Observable criteria and a sketch of the cases you would grade |
+| Constraints | Missing | One of union / on-prem / demo date | All three, in writing |
+| Sequence and risks | A flat list | Risks without owners | Ordered work, named risks, named owners |
+| Saying no | Agrees to the slogan and the launch date | Soft no | A clear no (launch, unattended email, or discarding the macro) with a reason |
+
+## Self-assessment checklist
+
+- [ ] Someone who skipped discovery can still understand the problem from this page.
+- [ ] Validation criteria could be turned into an eval later without reinventing the work.
+- [ ] 2026-12-16 is labelled as a council demo, not a production launch.
+- [ ] Unattended outbound email is explicitly out of scope or gated on a clerk.
+- [ ] The existing macro is a dependency or a fallback, not trash.
+- [ ] I could defend the first slice if the sponsor asked for the chatbot again.
+
+F3 is the same project, two audiences.

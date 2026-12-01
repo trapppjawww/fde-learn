@@ -1,0 +1,56 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "F4 site module plus an ungraded demo brief and Q&A script in fde-labs/labs/f4 (stub path $0; optional model through labkit). No auto-grading and no automated video review. Not run in CI. Fictional Hearth & Tally only.",
+  minutes: 120,
+  lab: { id: "f4" },
+  changelog: [
+    { date: "2026-12-01", note: "First written version: demo and adoption lessons, rubric, self-assessment checklist, and an optional ungraded Q&A script (no CI grade)." },
+  ],
+};
+
+A scoped slice that cannot be shown will not be adopted. This module is how you **run a demo that survives live failures**, **train a customer champion**, and **hand off something that still works on Monday**.
+
+The practice is a five-minute stakeholder demo of the Ledger Moth first slice at fictional Hearth & Tally. Reserved `.example` emails, 555-010 phones, no real customer. There is **no automated review of your recording**. The optional Q&A script is **not graded** and is **not run in CI**. Peer review is welcome.
+
+## 1. Demo storytelling
+
+Five minutes, one story: a form on the counter becomes a draft register row, a clerk accepts it, and nothing is sent behind anyone's back. Open with the problem (night-time re-typing), not the architecture. Close with what you are asking of the room (approval to keep the slice, not a launch).
+
+## 2. De-risking a live demo
+
+Decide, before the meeting, what you will do when the parser misses a box, when the laptop has no network, and when someone asks for automatic email. The honest move is to show the failure path: the clerk edits the draft; the helper is local; unattended mail is refused. A demo that only works on the happy path is not de-risked.
+
+## 3. Workshops and champions
+
+Quin, not the council, has to live with this. A short workshop is: try three forms, break one on purpose, practice the fallback to the spreadsheet macro. A champion can teach the next clerk without you in the room.
+
+## 4. Adoption metrics
+
+Adoption is "drafts accepted by a clerk this week," not "people clapped." Write one or two numbers you would check after the council demo, and what would make you stop.
+
+## 5. Optional practice
+
+Read the [demo brief](https://github.com/trapppjawww/fde-labs/blob/main/labs/f4/demo-brief.md). Record five minutes if you can (your own tool; nothing is uploaded to this course). Then in [fde-labs/labs/f4](https://github.com/trapppjawww/fde-labs/tree/main/labs/f4) run `python roleplay.py --stub` and answer the questions out loud.
+
+## Rubric
+
+For peer or mentor review of the recording or a live dry-run. Score 0, 1, or 2. A strong pass is 8/10 or better.
+
+| Criterion | 0 | 1 | 2 |
+|---|---|---|---|
+| Story | Feature tour | Problem mentioned, then a tour | Problem, scoped slice, ask — in five minutes |
+| Live failure | Hidden or fatal | Mentioned | Shown or rehearsed: a miss, a clerk edit, a clear recovery |
+| Constraints | Ignored when asked | Hedged | Union email rule and on-prem / no hosted API are answered cleanly |
+| Honest date | Implied launch | "Soon" | 2026-12-16 is a council demo, said out loud |
+| Champion handoff | Demo is only for the sponsor | A user is present | A daily user could repeat the path, including the fallback |
+
+## Self-assessment checklist
+
+- [ ] I timed the demo at or under five minutes, not counting questions.
+- [ ] I practiced at least one failure (missed box, no network, or a mail question).
+- [ ] I did not promise unattended email or a production launch.
+- [ ] I named the fallback (Quin's macro) without apology.
+- [ ] I know one adoption number I would check the following week.
+- [ ] If I recorded it, the file stays with me or a peer; this course does not collect it.
+
+F5 and F6 (field feedback into the product, and interview readiness) stay parked until the next field-craft batch.

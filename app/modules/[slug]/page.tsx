@@ -35,7 +35,7 @@ export default async function ModulePage({ params }: { params: Promise<{ slug: s
         {written ? <span className="badge">~{written.meta.minutes} min</span> : null}
         {written?.meta.lab ? (
           <span className="badge">
-            Lab: <LabLink id={written.meta.lab.id} tag={written.meta.lab.tag}>{written.meta.lab.id} @ {written.meta.lab.tag}</LabLink>
+            Lab: <LabLink id={written.meta.lab.id} tag={written.meta.lab.tag}>{written.meta.lab.id}{written.meta.lab.tag ? ` @ ${written.meta.lab.tag}` : ""}</LabLink>
           </span>
         ) : null}
         <span className="badge badge-muted">Employer signal: {m.signal}</span>

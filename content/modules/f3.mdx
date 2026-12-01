@@ -1,0 +1,55 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "F3 site module plus an ungraded paired-review script in fde-labs/labs/f3 (stub path $0; optional model through labkit). No auto-grading. Not run in CI. Fictional Hearth & Tally only.",
+  minutes: 150,
+  lab: { id: "f3" },
+  changelog: [
+    { date: "2026-12-01", note: "First written version: writing lessons, paired rubric, self-assessment checklist, and an optional ungraded review (no CI grade)." },
+  ],
+};
+
+The same project has to be told twice: once so an executive can decide, and once so an engineer can build. This module is how you **write for both rooms** and **match the depth to the audience**.
+
+You stay with fictional Hearth & Tally and the Ledger Moth first slice. Reserved `.example` emails, 555-010 phones, no real customer. The optional review script is **not graded** and is **not run in CI**.
+
+## 1. Design docs
+
+An engineering note names the slice, the constraints, the interfaces, the failure path, and how you will know it worked. It is allowed to mention a local parser, a clerk accept step, and why hosted APIs are off the table this quarter. It is not a place to reopen the chatbot slogan.
+
+## 2. Decision memos and executive readouts
+
+An executive page is a decision: what you recommend, what it costs in risk and time, what you will not do, and what you need from them. If they have to learn your file layout to decide, the page is in the wrong room.
+
+## 3. Status that surfaces risk early
+
+A good status line is "the union rule blocks unattended mail; the demo will show a clerk-approved draft instead," not "on track." If 16 December is slipping from demo to implied launch, say so in the first paragraph.
+
+## 4. Runbooks, handoffs and eval reports
+
+A handoff says who accepts a register row, what to do when the parser misses a box, and how to fall back to Quin's macro. An eval report for executives is a short table of criteria and results, not a dump of case logs. You will write fuller eval reports in the C track; here the skill is the audience cut.
+
+## 5. Optional paired review
+
+Write both documents, then in [fde-labs/labs/f3](https://github.com/trapppjawww/fde-labs/tree/main/labs/f3) run `python roleplay.py --stub executive.md engineering.md`. Use [transcript.md](https://github.com/trapppjawww/fde-labs/blob/main/labs/f3/transcript.md) as the source of truth.
+
+## Rubric (paired)
+
+Score the pair together. Each row is 0, 1, or 2. A strong pass is 8/10 or better.
+
+| Criterion | 0 | 1 | 2 |
+|---|---|---|---|
+| Clarity | Either document cannot be read cold | One of the two is clear | Both can be read in one sitting, with the depth that room needs |
+| Accuracy | A constraint is wrong or missing in one room | Small drift between the two | Union rule, on-prem, and demo-vs-launch agree in both |
+| Decision-readiness | No ask | An ask with no option | The executive page recommends a slice and names what is needed from the sponsor |
+| Tailored depth | Both documents are the same text | A token trim | The executive page does not hide inside APIs; the engineering page does not hide constraints |
+| Handoff | No failure path | A failure mentioned | A clerk can tell what happens when the helper is wrong |
+
+## Self-assessment checklist
+
+- [ ] A councillor could decide from the executive page without the engineering note.
+- [ ] An engineer could start from the design note without rereading the transcript.
+- [ ] The two documents do not disagree about 16 December 2026.
+- [ ] I would send the executive page as-is, without a "context" meeting first.
+- [ ] I did not invent a real organization or a real person's data.
+
+F4 is showing this slice live, including the moment it fails.

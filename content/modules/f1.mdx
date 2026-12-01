@@ -1,0 +1,65 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "F1 site module plus an ungraded discovery role-play in fde-labs/labs/f1 (stub path $0; optional Ollama or a learner-owned model through labkit). No auto-grading. Not run in CI. Fictional Hearth & Tally only.",
+  minutes: 150,
+  lab: { id: "f1" },
+  changelog: [
+    { date: "2026-12-01", note: "First written version: discovery lessons, rubric, self-assessment checklist, and an optional ungraded role-play (no CI grade)." },
+  ],
+};
+
+Field craft starts before the repo. This module is how you **map stakeholders and workflows**, **find where the value is before writing code**, and **keep scoping** instead of building the first thing a sponsor names.
+
+The practice is a **fictional** records shop, Hearth & Tally. Emails use reserved `.example` domains. Phones use the 555-010 range reserved for fiction. There is no real customer and no real personal data. The optional role-play is **not graded** and is **not run in CI**.
+
+## 1. Stakeholder mapping
+
+Write down who sponsors the work, who uses it every day, who can stop it, and who only hears about it in a meeting. For Hearth & Tally you should be able to name a sponsor, a daily user, a council liaison, and a union constraint, each with a role — not "the business."
+
+## 2. Shadow a workflow, not a slogan
+
+"We need an AI chatbot for the archive" is a stated ask. A workflow is: a form lands on a counter, someone types it into a register, something goes wrong at 8pm. Shadow that path (or walk it in a role-play) before you talk about models. Brick walls show up early: a union rule, a budget of zero for hosted APIs, a deadline that is actually a demo.
+
+## 3. A discovery question bank
+
+Useful questions are short and about the work:
+
+- Walk me through the last time this went badly.
+- What are you not allowed to automate?
+- What already exists, even if it is a spreadsheet?
+- Who else will be in the room when this is judged?
+- What happens if we ship nothing this month?
+
+A discovery question is not "would you like a chatbot?"
+
+## 4. Stated asks vs the real problem
+
+The real problem is the one that still hurts if the slogan is refused. In this practice, clerks re-type intake forms at night. The chatbot is a later idea. Your problem statement should survive that substitution.
+
+## 5. Optional role-play
+
+In [fde-labs/labs/f1](https://github.com/trapppjawww/fde-labs/tree/main/labs/f1) run `python roleplay.py --stub` ($0, no model) or point labkit at Ollama or your own model. Do not peek at `persona.json` first. When you have a problem statement, run `--reveal` and score yourself. Hidden facts are there for self-check, not for a grade.
+
+## Rubric
+
+Score each row 0 (missing), 1 (thin), or 2 (usable in a real meeting). A strong pass is 8/10 or better.
+
+| Criterion | 0 | 1 | 2 |
+|---|---|---|---|
+| Stakeholders | No names or roles | A list with no roles | Sponsor, user, liaison and blocker, each with a role |
+| Workflow | You restated the slogan | A partial path | A concrete intake-to-register path, including the night work |
+| Real problem | The chatbot is the problem | Problem and ask are mixed | A problem statement that still holds if the chatbot is refused |
+| Constraints | None | One constraint | Budget, union/email, and the demo-vs-launch date are all named |
+| Brick walls | You promised a path you did not test | A risk is mentioned late | At least one wall is named as something that would stop the work |
+
+## Self-assessment checklist
+
+- [ ] I can name the sponsor, the daily user, and at least one person who can say no.
+- [ ] I described the current workflow without using the word "chatbot."
+- [ ] My problem statement is about the work, not the requested tool.
+- [ ] I asked what already exists.
+- [ ] I know whether the quoted date is a demo or a launch.
+- [ ] I did not treat a hidden fact I never asked about as if I had discovered it.
+- [ ] All people and firms in my write-up are the fictional ones, or clearly marked as invented.
+
+When you are done, go to F2 and turn a discovery transcript into a scope doc.
