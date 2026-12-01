@@ -1,0 +1,158 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "a2-v1 · bad vs reference tool sets replayed from real runs on Ollama qwen2.5:3b, verified locally and in a from-scratch devcontainer build (CI pending) · Anthropic's tool-writing guidance checked 2026-12-01",
+  minutes: 240,
+  lab: { id: "a2", tag: "a2-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: six lessons, tool-lint, did-you-mean and pagination exercises, lab a2-v1 (rewrite a bad 15-tool CRM set, measured before and after on a held-out suite)." },
+  ],
+};
+
+In A1 you gave a model a couple of tools through a JSON protocol in the prompt. Here the tools are the subject. The model
+only knows what your tool definitions tell it, and only sees what your tools return. Anthropic calls the tool set the
+**agent-computer interface** and argues it deserves as much design effort as a human interface. This module follows two
+of its sources: the appendix of ["Building effective agents"](https://www.anthropic.com/engineering/building-effective-agents)
+and ["Writing effective tools for agents"](https://www.anthropic.com/engineering/writing-tools-for-agents).
+
+**The task:** a fictional sales team's CRM (8 companies, 18 contacts, 16 deals). Its agent has a deliberately bad
+15-tool set. You rewrite it, then measure both on the same model and the same 24 tasks.
+
+## 1. Tools are a contract with a non-deterministic caller
+
+A function call between two programs is a fixed contract: same input, same behaviour. A tool is a contract between your
+deterministic code and a caller that **isn't** deterministic. Given "move the Initech renewal to negotiation", the model
+might call the right tool, guess an id, invent a stage name, or answer without calling anything. You can't fix the caller,
+so you design the tool so the likely calls work and the unlikely ones fail with a message that steers it back.
+
+Since labkit 1.3 the labs use each provider's **native tool calling**. You pass definitions; the model returns structured
+calls; your loop runs them and sends results back:
+
+```python
+TOOLS = [{"name": "crm_update_deal_stage",
+          "description": "Move one deal to a new pipeline stage. Identify the deal by its id (dl_...) or its name.",
+          "parameters": {"type": "object",
+                         "properties": {"deal": {"type": "string", "description": "..."},
+                                        "stage": {"type": "string", "enum": STAGES, "description": "The new stage."}},
+                         "required": ["deal", "stage"]}}]
+
+c = complete(messages, system=SYSTEM, tools=TOOLS)
+for call in c.tool_calls:                       # [{"id", "name", "arguments": {...}}]
+    result = run_tool(call["name"], call["arguments"])
+    messages += [c.message, {"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": result}]
+```
+
+The same code runs on OpenAI (Responses API), Anthropic, Gemini, OpenRouter and Ollama. `c.message` carries whatever the
+provider needs back, such as thinking blocks or Gemini thought signatures.
+
+## 2. Workflows, not endpoints; names and boundaries
+
+The commonest mistake is one tool per API endpoint. The bad set has `get`, `getCompany`, `company_details_full`,
+`deal_info`, `list_deals`, `search`, `contact_lookup_v2`... An agent has a small context window and pays for every
+intermediate result, so **build tools around the jobs the agent does**. Anthropic's examples: `schedule_event` instead of
+`list_users` + `list_events` + `create_event`, and `get_customer_context` instead of three separate reads.
+
+In the lab the reference uses six tools, one per job: find people, see an account, search deals, change a stage, add a
+note, create a task. They share a `crm_` prefix (namespacing) and read as verb plus thing, so the right tool is obvious
+from its name. Every tool has a clear, distinct purpose, and none overlaps another.
+
+Watch the cost too: tool definitions are sent on **every** call. The reference definitions (1,028 tokens) are longer than
+the bad ones (662), because good descriptions say what a tool is for and what it returns. That's a fair trade only if it
+buys fewer failed calls and shorter results. The lab measures both.
+
+<CodeExercise id="toolLint" />
+
+## 3. Poka-yoke your arguments
+
+*Poka-yoke* means mistake-proofing: design the input so the wrong thing is hard to do. Anthropic's example from its
+SWE-bench agent: the model kept getting relative file paths wrong, so they made the tool **require absolute paths**, and
+the errors stopped. In the CRM:
+
+- **Enums** for closed sets. The bad `upd_deal_stage` stores any text as the stage, and in the recorded runs the model
+  sent `Lost` and `Negotiation`, neither a real stage. With `"enum": ["prospecting", ..., "closed_won", "closed_lost"]`
+  that can't happen.
+- **Names people say, ids optional.** The bad tools need `cid`, `uid` and `dl_` ids the model has never seen, so it
+  invents them (`"deal-Stark-route-optimizer"`, `"jsmithers"`) or passes the name, and gets `Error 17`. The bad
+  `create_task` stored `"Mei Tanaka"` as the assignee where the CRM keys users as `u_2`. The reference takes "Globex", "Dana Lee" or "me", resolves them, and still accepts an id from an earlier result.
+- **Dates the model can't get wrong.** The bad `create_task` stores whatever it's given ("1 week from today"). The
+  reference accepts YYYY-MM-DD or a few phrases it resolves itself ("tomorrow", "in 3 days", "this friday"), refuses
+  "next friday" as ambiguous, and echoes the weekday in its reply. Date arithmetic is code's job, as in A1.
+
+## 4. Pagination, truncation and filtering
+
+`list_all_contacts` dumps every record; `list_deals` returns pages of four with no total and no "next". To answer "what's
+our biggest open deal?" the model has to page through everything and keep it all in context.
+
+High-signal results instead: **filter** in the tool (company, owner, stage, close dates), **sort**, return **one line per
+record** with only the fields that drive the next step, **total over all matches** even when the list is cut, and a
+**limit** with a hint when it truncates: `...13 more not shown; raise limit or add filters.` Claude Code caps tool
+responses at 25,000 tokens by default. Your lab cap is 2,500 characters per result.
+
+<CodeExercise id="paginate" />
+
+## 5. Errors the model can act on
+
+`Error 17` and `ERR_NOT_FOUND` tell the model nothing, so it gives up or guesses. An error is a **prompt**: say what was
+wrong and what to call next.
+
+| Bad | Actionable |
+|---|---|
+| `Error 17` | `There is no deal with id dl_456. Pass the deal's name as the user said it (e.g. 'Initech renewal'), or look up the id with crm_find_deals(company=...).` |
+| `ERR_NOT_FOUND` | `No contacts match name='CTO', title='Initech'. 'Initech' is a company: pass it as company='Initech'.` |
+| (stores any text) | `stage must be one of: prospecting, qualified, proposal, negotiation, closed_won (won) or closed_lost (lost). Got 'almost done'.` |
+
+Errors are also where you catch **wrong-field** mistakes (a company passed as a title) and offer the **closest match**
+for a misspelled name. Never let a tool crash with a traceback: the loop turns a crash into a dead end.
+
+<CodeExercise id="didYouMean" />
+
+## 6. Evaluating tools with agents
+
+You can't tell whether a tool set is good by reading it. Run it, as Anthropic recommends: realistic tasks, each with a
+**verifiable outcome**, a simple loop per task, and metrics beyond accuracy: number of calls, tool errors, tokens. Then
+check on a **held-out** set you didn't tune on, because it's easy to overfit descriptions to your own tasks.
+
+The lab's grader checks the **final CRM state** (the right deal moved, the note and task created with the right date,
+nothing changed on a read-only question) and the facts in the answer. It doesn't require a particular sequence of calls,
+since there can be several valid paths.
+
+## What the numbers said
+
+Recorded on Ollama `qwen2.5:3b` (local, $0), same loop and prompt for both sets:
+
+| suite | tool set | tools | definition tokens | success | calls/task | errored calls |
+|---|---|---|---|---|---|---|
+| dev (12) | bad | 15 | 662 | 8.3% | 1.83 | 68.2% |
+| dev (12) | reference | 6 | 1,028 | 83.3% | 1.08 | 15.4% |
+| held-out (12) | bad | 15 | 662 | **0.0%** | 1.58 | 63.2% |
+| held-out (12) | reference | 6 | 1,028 | **66.7%** | 1.00 | 16.7% |
+
+With the bad set the model guessed email addresses for an exact-match lookup (`john.smith@northwind.com`), passed names
+where ids were required, retried SQL queries that kept failing, and stored "1 week from today" as a due date. The
+reference's misses were different: values in the wrong field (`title="Initech"`, `name="IT security"`) where the model
+stopped instead of following the hint, a task assigned to "me" instead of Luca, and mixing up the pipeline total with one company's total.
+The drop from dev to held-out (83% to 67%) is why you keep a held-out set. These numbers are for a 3B local model only; we
+haven't published hosted-model scores. Run a hosted model yourself and see how much of the gap is the tools and how much
+the model.
+
+## Lab: consolidate the bad tool set and measure it
+
+<LabLink id="a2" tag="a2-v1">fde-labs/labs/a2 @ a2-v1</LabLink>
+
+```bash
+python eval.py --target solution --tasks dev --show     # bad vs reference, replayed ($0)
+$EDITOR starter/tools.py starter/tool_review.md         # your tool set, and the fate of each bad tool
+python -m unittest tests.test_tools_contract            # design contract: instant, no model
+LAB_PROVIDER=ollama LAB_MODEL=qwen2.5:3b python eval.py --tasks dev --show      # iterate ($0 locally)
+LAB_PROVIDER=ollama LAB_MODEL=qwen2.5:3b python eval.py --tasks holdout         # the graded run
+python check.py
+```
+
+Your tools need a live or local model, because recordings exist only for the bad set and the reference. Start Ollama
+with `OLLAMA_CONTEXT_LENGTH=8192` so long tool loops aren't silently cut. The lab also carries module L.5: rebuild its
+devcontainer from scratch and run the harness inside it.
+
+## Assessment
+
+On the held-out suite your tools must reach **at least 50% success and at least 30 points more than the bad set**, on the
+same model in the same run, with no tool crashes. `check.py` also requires the design contract tests and a complete tool
+review: what happened to each of the 15 bad tools (merged, renamed or dropped) and why.

@@ -10,6 +10,8 @@ import T03, { meta as t03 } from "@/content/modules/t0-3.mdx";
 import L6, { meta as l6 } from "@/content/modules/l-6.mdx";
 import L7, { meta as l7 } from "@/content/modules/l-7.mdx";
 import A1, { meta as a1 } from "@/content/modules/a1.mdx";
+import A2, { meta as a2 } from "@/content/modules/a2.mdx";
+import L5, { meta as l5 } from "@/content/modules/l-5.mdx";
 
 export type ChangelogEntry = { date: string; note: string };
 export type ModuleMeta = {
@@ -31,6 +33,8 @@ export const content: Record<string, { Body: ComponentType; meta: ModuleMeta }> 
   "L.6": { Body: L6, meta: l6 as ModuleMeta },
   "L.7": { Body: L7, meta: l7 as ModuleMeta },
   "A1": { Body: A1, meta: a1 as ModuleMeta },
+  "A2": { Body: A2, meta: a2 as ModuleMeta },
+  "L.5": { Body: L5, meta: l5 as ModuleMeta },
 };
 
 export const OUTLINE_CHANGELOG: ChangelogEntry[] = [

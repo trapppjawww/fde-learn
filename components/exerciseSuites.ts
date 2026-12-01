@@ -170,6 +170,128 @@ export const exercises = {
     solutionNote: "Compare with labkit/reasoning.py in any lab. Never send budget_tokens to these Claude models: it returns 400.",
   },
 
+  toolLint: {
+    title: "Lint a tool definition",
+    prompt:
+      "Write lint(tool) returning a list of problem strings (empty = clean). Flag: a name that isn't crm_<verb>_<thing> in snake_case ('name'); a description under 60 characters ('description'); any parameter without a description of at least 10 characters ('param:<name>'); a parameter whose name contains 'stage' but has no enum ('enum:<name>'). Each problem string must start with the tag shown in brackets.",
+    language: "javascript",
+    height: 230,
+    starter: "function lint(tool) {\n  const problems = [];\n  // tool = { name, description, parameters: { properties: { p: { type, description, enum? } } } }\n  return problems;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return lint;`)();
+      const good = { name: "crm_update_deal_stage", description: "Move one deal to a new pipeline stage. Identify the deal by its id or its name.",
+        parameters: { properties: { deal: { type: "string", description: "Deal name or id, e.g. 'Initech renewal'." },
+          stage: { type: "string", enum: ["proposal", "negotiation"], description: "The new stage." } } } };
+      const bad = { name: "upd_deal_stage", description: "Updates stage.", parameters: { properties: { deal: { type: "string" }, stage: { type: "string", description: "stage" } } } };
+      const tags = (r: string[]) => r.map((x) => x.split(":")[0] + (x.includes(":") ? ":" + x.split(":")[1].trim().split(/\s/)[0] : "")).sort().join(",");
+      const r = f(bad) as string[];
+      return [
+        { name: "a well-designed tool is clean", ok: Array.isArray(f(good)) && f(good).length === 0 },
+        { name: "flags the endpoint-style name", ok: r.some((x) => x.startsWith("name")) },
+        { name: "flags the 14-character description", ok: r.some((x) => x.startsWith("description")) },
+        { name: "flags undescribed parameters", ok: r.some((x) => x.startsWith("param:deal")) && r.some((x) => x.startsWith("param:stage")) },
+        { name: "flags a free-text stage", ok: r.some((x) => x.startsWith("enum:stage")), hint: tags(r) },
+        { name: "camelCase is not snake_case", ok: f({ ...good, name: "crm_getCompany" }).some((x: string) => x.startsWith("name")) },
+      ];
+    },
+    solutionNote: "The lab's tests/test_tools_contract.py runs checks like these on your whole tool set, plus behaviour: no crashes, actionable errors, short results.",
+  },
+
+  paginate: {
+    title: "Filter, sort, total, truncate",
+    prompt:
+      "Write findDeals(deals, { stage, limit }) for a tool that returns text. Keep deals whose stage equals stage ('open' = not closed_won/closed_lost), sort by amount descending, and return lines: first 'N deals match, total $X' over ALL matches (X with thousands commas), then one 'name | stage | $amount' line per deal up to limit, then '...K more; raise limit or add filters.' if any were cut. No matches: 'No deals match; try stage=open.'",
+    language: "javascript",
+    height: 230,
+    starter: "function findDeals(deals, { stage = 'open', limit = 3 } = {}) {\n  return deals.map(d => JSON.stringify(d)).join('\\n');\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return findDeals;`)();
+      const deals = [
+        { name: "A", stage: "proposal", amount: 12000 }, { name: "B", stage: "closed_won", amount: 90000 },
+        { name: "C", stage: "negotiation", amount: 120000 }, { name: "D", stage: "qualified", amount: 45000 },
+        { name: "E", stage: "proposal", amount: 30000 }, { name: "F", stage: "closed_lost", amount: 5000 },
+      ];
+      const out = (o: object) => String(f(deals, o)).split("\n");
+      const a = out({ stage: "open", limit: 2 });
+      return [
+        { name: "header totals all matches", ok: a[0] === "4 deals match, total $207,000" },
+        { name: "sorted by amount, limited", ok: a[1] === "C | negotiation | $120,000" && a[2] === "D | qualified | $45,000" },
+        { name: "truncation hint", ok: a[3] === "...2 more; raise limit or add filters." && a.length === 4 },
+        { name: "exact stage filter, no hint when nothing is cut", ok: out({ stage: "proposal", limit: 5 }).join("|") === "2 deals match, total $42,000|E | proposal | $30,000|A | proposal | $12,000" },
+        { name: "empty result says what to try", ok: out({ stage: "prospecting" }).join("") === "No deals match; try stage=open." },
+      ];
+    },
+    solutionNote: "Totals over all matches let the agent answer 'how much pipeline?' from one call, even when the list is cut.",
+  },
+
+  didYouMean: {
+    title: "An error that suggests the fix",
+    prompt:
+      "Write resolve(query, names): return the matching name when one name equals the query ignoring case, or exactly one name contains it (ignoring case). Otherwise throw an Error whose message is \"No company matches '<query>'. Did you mean: <up to 2 closest names, comma-separated>?\" Closest = smallest edit distance (Levenshtein, case-insensitive) between the query and the name. Ties keep the input order.",
+    language: "javascript",
+    height: 230,
+    starter: "function resolve(query, names) {\n  const hit = names.find(n => n === query);\n  if (hit) return hit;\n  throw new Error('Error 17');\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return resolve;`)();
+      const names = ["Northwind Traders", "Globex Corporation", "Initech", "Umbrella Health", "Hooli Analytics"];
+      const msg = (q: string) => { try { f(q, names); return "(no error)"; } catch (e) { return (e as Error).message; } };
+      const val = (q: string) => { try { return f(q, names); } catch { return "(threw)"; } };
+      return [
+        { name: "exact, any case", ok: val("initech") === "Initech" },
+        { name: "unique substring", ok: val("globex") === "Globex Corporation" },
+        { name: "typo gets a suggestion", ok: msg("Initek").startsWith("No company matches 'Initek'. Did you mean: Initech") },
+        { name: "two closest, in order", ok: msg("Hooly") === "No company matches 'Hooly'. Did you mean: Initech, Hooli Analytics?", hint: msg("Hooly") },
+        { name: "ambiguous substring is an error too", ok: msg("o").startsWith("No company matches 'o'.") },
+      ];
+    },
+    solutionNote: "The lab's reference does the same with difflib in crm.fuzzy(), and also catches values passed in the wrong field.",
+  },
+
+  pinnedImage: {
+    title: "Is this image pinned?",
+    prompt:
+      "Write pinStatus(ref) for a container image reference. Return 'digest' when it ends in @sha256: followed by exactly 64 lowercase hex characters (a tag before it is fine), 'tag' when it has an explicit tag other than latest, and 'floating' when it has no tag or uses latest. Careful: a registry host can contain a port (localhost:5000/app has no tag).",
+    language: "javascript",
+    height: 200,
+    starter: "function pinStatus(ref) {\n  return ref.includes(':') ? 'tag' : 'floating';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return pinStatus;`)();
+      const h = "7876580dc67fd460fd962f004cbeb480027e9bbc0657096f1087db11f9eaff39";
+      return [
+        { name: "tag + digest", ok: f(`mcr.microsoft.com/devcontainers/python:1-3.12-bookworm@sha256:${h}`) === "digest" },
+        { name: "digest only", ok: f(`python@sha256:${h}`) === "digest" },
+        { name: "short digest is not a pin", ok: f("python@sha256:7876580d") !== "digest" },
+        { name: "explicit tag", ok: f("python:3.12-slim") === "tag" },
+        { name: "latest floats", ok: f("python:latest") === "floating" && f("python") === "floating" },
+        { name: "registry port is not a tag", ok: f("localhost:5000/app") === "floating" && f("localhost:5000/app:2.1") === "tag" },
+      ];
+    },
+    solutionNote: "Only the digest pins content. A tag is a label its publisher can move to a new image at any time.",
+  },
+
+  codespaceHours: {
+    title: "Codespaces quota math",
+    prompt:
+      "Write plan({ quotaCoreHours, cores, sessions }) where sessions is a list of { activeMin, idleTimeoutMin } (idleTimeoutMin = how long it sat idle before auto-stopping; 0 if you stopped it yourself). Return { usedCoreHours, leftHours } where usedCoreHours = cores × total hours (active + idle tail), rounded to 2 decimals, and leftHours = wall-clock hours still available on this machine size, rounded down to a whole hour (never below 0).",
+    language: "javascript",
+    height: 200,
+    starter: "function plan({ quotaCoreHours, cores, sessions }) {\n  return { usedCoreHours: 0, leftHours: quotaCoreHours };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return plan;`)();
+      const a = f({ quotaCoreHours: 120, cores: 2, sessions: [] });
+      const b = f({ quotaCoreHours: 120, cores: 2, sessions: [{ activeMin: 90, idleTimeoutMin: 30 }, { activeMin: 45, idleTimeoutMin: 0 }] });
+      const c = f({ quotaCoreHours: 120, cores: 4, sessions: [{ activeMin: 600, idleTimeoutMin: 240 }] });
+      const d = f({ quotaCoreHours: 120, cores: 8, sessions: [{ activeMin: 900, idleTimeoutMin: 30 }] });
+      return [
+        { name: "free plan on 2 cores is 60 hours", ok: a.leftHours === 60 && a.usedCoreHours === 0 },
+        { name: "idle tail counts", ok: b.usedCoreHours === 5.5 && b.leftHours === 57, hint: JSON.stringify(b) },
+        { name: "4 cores, 240-minute timeout", ok: c.usedCoreHours === 56 && c.leftHours === 16, hint: JSON.stringify(c) },
+        { name: "never negative", ok: d.leftHours === 0 && d.usedCoreHours === 124 },
+      ];
+    },
+    solutionNote: "A 240-minute idle timeout on a 4-core machine burns 16 core-hours per forgotten session. Keep the timeout short.",
+  },
+
   costFromLog: {
     title: "Read the cost of a call from your run log",
     prompt:

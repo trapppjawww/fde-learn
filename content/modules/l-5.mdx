@@ -1,0 +1,129 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "a2-v1 devcontainer rebuilt from scratch with devcontainer CLI 0.91.0 + Docker, l5_container.py passing inside (Codespaces itself not exercised: $0 rule) · GitHub Codespaces billing, lifecycle and secrets docs checked 2026-12-01",
+  minutes: 45,
+  lab: { id: "a2", tag: "a2-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: pinned devcontainers, Codespaces quota math, Full Rebuild, Codespaces secrets, reading a module's last-verified line; graded inside lab a2-v1." },
+  ],
+};
+
+Every lab here runs on Python's standard library, so it should work anywhere. "Should" isn't proof. A lab that
+worked in September can break in December because the Python image moved, a tool changed its flags, or a setup script
+downloaded something new. This module shows how the labs pin their environment, how to rebuild it from nothing (on
+GitHub Codespaces or your own machine), and what that costs. It's graded inside the A2 lab.
+
+## 1. What the devcontainer pins, and why by digest
+
+Each lab has `.devcontainer/devcontainer.json` and a setup script:
+
+```jsonc
+{
+  "name": "fde-lab",
+  // Pinned by digest so a rebuild next month gets the same OS and Python.
+  // Tag for humans: python:1-3.12-bookworm (digest checked 2026-12-01).
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm@sha256:7876580dc67f...",
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "containerEnv": { "LAB_PROVIDER": "recorded", "FDE_DEVCONTAINER": "1" }
+}
+```
+
+A **tag** like `1-3.12-bookworm` is a name the publisher moves whenever it rebuilds the image (security patches, a new
+3.12.x). A **digest** (`sha256:...`) is a hash of one exact image and never changes. With both, the tag tells a human what
+it is and the digest decides what's pulled. `post-create.sh` does the same for tools: it downloads gitleaks **8.30.1**
+and checks its **sha256** before installing it, installs pre-commit **4.7.0**, creates `.env` from `.env.example`, and
+leaves a marker file so the lab can tell setup really ran.
+
+The trade-off: a pinned image doesn't get security fixes until someone bumps the digest. Here that's a maintainer job
+recorded in each lab's changelog; for a short-lived, offline lab environment, reproducibility wins.
+
+<CodeExercise id="pinnedImage" />
+
+## 2. Worked example: A2 in a codespace
+
+1. On **your private copy** of the labs repo (see L.1), click *Code > Codespaces > Create codespace on main*. The default
+   machine is 2 cores. That's plenty here.
+2. Wait for setup. The first build pulls the pinned image (about 1.5 GB) and runs `post-create.sh`.
+3. Prove it rebuilds from scratch: Command Palette (`Ctrl/Cmd+Shift+P`) > *Codespaces: Rebuild Container* > **Full
+   Rebuild**. A normal rebuild may reuse cached layers; a full rebuild throws the cache away. From a terminal elsewhere:
+   `gh codespace rebuild --full`. Files under `/workspaces` (your repo) survive a rebuild; anything you installed
+   elsewhere by hand doesn't, which is the point.
+4. In the codespace terminal:
+
+```bash
+cd labs/a2
+python l5_container.py
+```
+
+It checks that it's inside the lab container (`FDE_DEVCONTAINER=1`), that the setup marker exists, the pinned versions
+(Python 3.12, gitleaks 8.30.1, pre-commit 4.7.0), and that `python check.py --ci` passes in there. It writes
+`runs/l5-container.json`, which `check.py` reads. `runs/` is gitignored, so if you do the rest of A2 on another machine
+(say, with Ollama on your laptop), carry the record over with `git add -f labs/a2/runs/l5-container.json` and a commit.
+It holds only versions, check results and a timestamp.
+
+5. **Stop** the codespace when you finish (*Codespaces: Stop Current Codespace*, or from github.com/codespaces) and
+   delete it when you're done with the lab.
+
+## 3. What it costs: the free quota
+
+Personal GitHub accounts include a monthly Codespaces quota. Without a payment method on file, usage is **blocked** when
+it runs out: you can't be billed, you just can't start or resume a codespace until the next cycle. Don't add a card for
+these labs.
+
+| | GitHub Free | GitHub Pro |
+|---|---|---|
+| compute | 120 core-hours / month | 180 core-hours / month |
+| storage | 15 GB-month | 20 GB-month |
+
+Compute is counted in **core-hours**: a 2-core machine uses 2 per hour, so Free's 120 is **60 hours** of a 2-core
+codespace, or 30 hours on 4 cores. It's counted only while the codespace is **active**. Storage is charged while the
+codespace **exists**, even stopped, and because the labs use a custom image, the image counts toward it on top of your
+files. A stopped 2-core codespace still uses storage until you delete it.
+
+Two settings keep you inside the quota (*Settings > Codespaces*):
+
+- **Default idle timeout**: 30 minutes, adjustable from 5 to 240. An idle codespace stops itself after that.
+- **Default retention period**: 30 days, adjustable from 0 to 30. A stopped codespace is deleted after that.
+
+Set the timeout to 15 minutes and retention to a week, and a forgotten codespace costs you little.
+
+<CodeExercise id="codespaceHours" />
+
+## 4. Without Codespaces: the devcontainer CLI
+
+Same container, your machine. You need Docker and Node:
+
+```bash
+npm i -g @devcontainers/cli
+cd labs/a2
+devcontainer up --workspace-folder . --remove-existing-container   # fresh container from the pinned image
+devcontainer exec --workspace-folder . python l5_container.py
+```
+
+`--remove-existing-container` is the local equivalent of a full rebuild. VS Code's *Dev Containers: Rebuild Container
+Without Cache* does the same from the editor. If Docker needs root on your machine, run the CLI with `sudo`.
+
+## 5. Keys in a codespace: use Codespaces secrets, not .env
+
+A codespace is a machine in someone else's data centre, and `.env` is a file on it. For live runs, store the key as a
+**Codespaces secret**: *Settings > Codespaces > Codespaces secrets > New secret*, name it as the lab expects (for
+example `OPENROUTER_API_KEY`), and give **only your private labs repo** access. It arrives as an environment variable,
+which labkit already prefers over `.env`, so nothing in the lab changes.
+
+- A new secret appears after you create or **restart** the codespace.
+- Secrets aren't available while the image builds, only once the codespace is running.
+- Never type a key into a command: shell history keeps it.
+
+The container's default `LAB_PROVIDER=recorded` keeps every lab at $0 until you override it.
+
+## 6. Reading a module's "last verified" line
+
+Every module page shows a line like *Last verified 2026-12-01 · a2-v1 · ...*. It says what was actually checked: which
+lab tag, which provider or recordings, and which external docs, on what date. The changelog under it lists every change.
+When the date is old, or the line says "CI pending" or names a provider you don't use, treat prices, model names and
+quotas as things to check yourself. The lab's `CHANGELOG.md` and its version tag tell you exactly what you're running.
+
+## Assessment
+
+In the A2 lab, `python check.py` (learner mode) requires `runs/l5-container.json` from a passing `l5_container.py` run
+inside a freshly rebuilt lab container, from either Codespaces or the devcontainer CLI.
