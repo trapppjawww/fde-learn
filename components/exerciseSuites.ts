@@ -365,6 +365,98 @@ export const exercises = {
     solutionNote: "Your Authorization header goes wherever you send the request. A pagination link is data from the other side; check it like any other input.",
   },
 
+  spanNames: {
+    title: "Name the span",
+    prompt:
+      "Write spanName(op, attrs). op is a gen_ai.operation.name; attrs may include agent, tool, model. Return the OpenTelemetry GenAI span name: 'invoke_agent {agent}', 'execute_tool {tool}', 'plan {agent}', or just 'chat' / 'generate_content' (do not put the model in the name). Unknown op: return op itself.",
+    language: "javascript",
+    height: 200,
+    starter: "function spanName(op, attrs = {}) {\n  return `${op} ${attrs.model || attrs.tool || attrs.agent}`;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return spanName;`)();
+      return [
+        { name: "an agent", ok: f("invoke_agent", { agent: "returns" }) === "invoke_agent returns" },
+        { name: "a tool", ok: f("execute_tool", { tool: "lookup_order" }) === "execute_tool lookup_order" },
+        { name: "chat does not include the model", ok: f("chat", { model: "gpt-6-luna", agent: "returns" }) === "chat" },
+        { name: "generate_content neither", ok: f("generate_content", { model: "gemini-3.5-flash-lite" }) === "generate_content" },
+        { name: "a plan phase", ok: f("plan", { agent: "returns" }) === "plan returns" },
+        { name: "an unknown operation is left as-is", ok: f("embeddings", { model: "text-embedding-3" }) === "embeddings" },
+      ];
+    },
+    solutionNote: "Model names are high-cardinality, so they belong on gen_ai.request.model, not in the span name.",
+  },
+
+  redactPii: {
+    title: "Redact emails and phones",
+    prompt:
+      "Write redact(value) that replaces emails with [EMAIL] and phone numbers with [PHONE] anywhere inside strings, arrays and objects (recursively). Treat a phone as an optional +1, then a 3-digit area code, then 3 digits, then 4 digits, with spaces, dashes, dots or parentheses allowed. Leave numbers that are not phones (like $84.00 and order O-1001) alone.",
+    language: "javascript",
+    height: 200,
+    starter: "function redact(value) {\n  return value;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return redact;`)();
+      const src = { email: "dana.lee@initech.example", note: "call +1-555-010-1001 about O-1001 ($84.00)",
+        nested: ["raj.patel@globex.example", { n: 3 }] };
+      const out = f(src) as typeof src;
+      const text = f("Reach me at (555) 010-1002 or +1 555.010.1003.");
+      return [
+        { name: "email in a field", ok: out.email === "[EMAIL]" },
+        { name: "phone in a sentence, order and price kept", ok: out.note === "call [PHONE] about O-1001 ($84.00)" },
+        { name: "nested list and object", ok: out.nested[0] === "[EMAIL]" && (out.nested[1] as { n: number }).n === 3 },
+        { name: "does not mutate the input", ok: src.email === "dana.lee@initech.example" },
+        { name: "other phone formats", ok: text === "Reach me at [PHONE] or [PHONE]." },
+      ];
+    },
+    solutionNote: "Redact on the way into the trace, not when someone opens the UI. Once a raw email is on disk, deleting it later does not un-export it.",
+  },
+
+  tailSample: {
+    title: "Keep the interesting traces",
+    prompt:
+      "Write shouldKeep(trace, { rate, slowMs }, rand). trace = { spans: [{ status, duration_ms, parent_span_id }] }. Always return true if any span has status 'ERROR', or if the root span (parent_span_id is null or missing) has duration_ms >= slowMs. Otherwise return rand() < rate, where rand() returns [0, 1).",
+    language: "javascript",
+    height: 200,
+    starter: "function shouldKeep(trace, { rate = 0.1, slowMs = 2000 } = {}, rand = Math.random) {\n  return true;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return shouldKeep;`)();
+      const err = { spans: [{ status: "ERROR", duration_ms: 10, parent_span_id: null }] };
+      const slow = { spans: [{ status: "OK", duration_ms: 2500, parent_span_id: null }, { status: "OK", duration_ms: 40, parent_span_id: "x" }] };
+      const fast = { spans: [{ status: "OK", duration_ms: 40, parent_span_id: null }] };
+      const z = () => 0, one = () => 0.99;
+      return [
+        { name: "errors are kept even at rate 0", ok: f(err, { rate: 0, slowMs: 2000 }, z) === true },
+        { name: "a slow root is kept", ok: f(slow, { rate: 0, slowMs: 2000 }, z) === true },
+        { name: "a fast healthy trace at rate 0 is dropped", ok: f(fast, { rate: 0, slowMs: 2000 }, z) === false },
+        { name: "a fast healthy trace at rate 1 is kept", ok: f(fast, { rate: 1, slowMs: 2000 }, one) === true },
+        { name: "rate uses rand()", ok: f(fast, { rate: 0.2, slowMs: 2000 }, () => 0.19) === true && f(fast, { rate: 0.2, slowMs: 2000 }, () => 0.21) === false },
+        { name: "a slow child alone does not force a keep", ok: f({ spans: [{ status: "OK", duration_ms: 40, parent_span_id: null }, { status: "OK", duration_ms: 9000, parent_span_id: "x" }] }, { rate: 0, slowMs: 2000 }, z) === false },
+      ];
+    },
+    solutionNote: "Always keep errors and slow roots; sample the rest. A slow child will usually make the root slow too, once parents cover their children.",
+  },
+
+  hobbyUnits: {
+    title: "Langfuse Hobby units",
+    prompt:
+      "Write usage({ traces, spans, scores, extrasPerTrace = 0 }). Units = traces + spans + scores + traces*extrasPerTrace (extras = HTTP or DB spans you didn't mean to send). Return { units, dumps : how many such dumps fit in a 50,000-unit Hobby month, integer, and leftover units }.",
+    language: "javascript",
+    height: 200,
+    starter: "function usage({ traces, spans, scores = 0, extrasPerTrace = 0 }) {\n  return { units: traces, dumps: 0, leftover: 50000 };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return usage;`)();
+      const a = f({ traces: 24, spans: 144, scores: 0 });
+      const b = f({ traces: 24, spans: 144, scores: 0, extrasPerTrace: 200 });
+      const c = f({ traces: 6, spans: 32, scores: 6 });
+      return [
+        { name: "the lab's 24-trace dump is 168 units", ok: a.units === 168 && a.dumps === 297 && a.leftover === 50000 - 168 * 297, hint: JSON.stringify(a) },
+        { name: "accidental HTTP spans blow the cap", ok: b.units === 24 + 144 + 24 * 200 && b.dumps === 10, hint: JSON.stringify(b) },
+        { name: "scores count too", ok: c.units === 44 },
+        { name: "a zero-size dump does not divide by zero", ok: f({ traces: 0, spans: 0, scores: 0 }).dumps === 0 },
+      ];
+    },
+    solutionNote: "Hobby includes 50k units a month and does not sell more. Every span you export is a unit, including ones you didn't intend to send.",
+  },
+
   costFromLog: {
     title: "Read the cost of a call from your run log",
     prompt:

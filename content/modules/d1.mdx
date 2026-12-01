@@ -1,0 +1,159 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "d1-v1 · synthetic baseline and incident traces plus an instrumented returns agent recorded on Ollama qwen2.5:3b; OTLP/HTTP JSON export to a local collector; verified locally (CI pending) · OpenTelemetry GenAI conventions, Langfuse and Phoenix docs checked 2026-12-01",
+  minutes: 180,
+  lab: { id: "d1", tag: "d1-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: four lessons, span-name, PII, tail-sampling and units exercises, lab d1-v1 (instrument a returns agent, find a planted latency regression from traces alone, L.8 OTLP export)." },
+  ],
+};
+
+Once an agent is in production, most of the work is not writing the next tool. It is answering "why
+was this slow?" and "what did it just do?" from a record you already have. That record is a
+**trace**: one conversation, as a tree of timed spans. This module is how to produce one that a
+stranger (including you, next month) can debug from. Module L.8, just in time here, is how to send
+it to a tool you control.
+
+**The lab:** a returns agent that can hand billing questions to a billing sub-agent. You instrument
+it, then find a planted latency regression from two trace dumps, with the model turned off.
+
+## 1. OpenTelemetry GenAI semantic conventions
+
+OpenTelemetry is the common language for traces, metrics and logs. For agents it has a dedicated
+set of **GenAI semantic conventions**. They are still marked **Development** (checked 2026-12-01,
+in the `semantic-conventions-genai` repository, not the old `semconv` tree). "Development" means
+names can still move; it does not mean you should invent your own. Using the convention means a
+trace you emit today can be opened in Phoenix, Langfuse, Grafana or anything else that speaks
+OTLP, and the attributes still mean the same thing.
+
+The important field is `gen_ai.operation.name`. Use a well-known value when one applies:
+
+| `gen_ai.operation.name` | Span name | Kind | What it covers |
+|---|---|---|---|
+| `invoke_agent` | `invoke_agent {gen_ai.agent.name}` | INTERNAL | an LLM-driven agent: the model chooses the next tool |
+| `invoke_workflow` | `invoke_workflow {name}` | INTERNAL | your code chooses the next step (A1's chains and routers) |
+| `plan` | `plan {name}` | INTERNAL | a planning or decomposition phase |
+| `chat` | `chat` | CLIENT | one model call (Chat Completions and equivalents) |
+| `generate_content` | `generate_content` | CLIENT | a Gemini-style generateContent call |
+| `execute_tool` | `execute_tool {gen_ai.tool.name}` | INTERNAL | one tool execution |
+
+Do not put the model name in the span name. Model names are high-cardinality and would explode
+your index. Put them on the span as `gen_ai.request.model` instead.
+
+Other attributes you will set in the lab: `gen_ai.provider.name` (`openai`, `anthropic`,
+`gcp.gen_ai`, or a custom value such as `ollama` or `openrouter`), `gen_ai.conversation.id`,
+`gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.reasoning.output_tokens`,
+`gen_ai.request.reasoning.level`, `gen_ai.tool.call.id`, and `error.type` when a span fails.
+
+<CodeExercise id="spanNames" />
+
+## 2. Spans for agents, tools and plans
+
+A useful trace is a **tree**, not a flat list. The returns agent's tree, when it has to ask
+billing, looks like this:
+
+```
+invoke_agent returns
+  chat
+  execute_tool ask_billing
+    invoke_agent billing
+      chat
+      execute_tool lookup_invoice
+      chat
+  chat
+```
+
+Two rules make this debuggable:
+
+- **One span per operation, nested as the work nest.** The billing sub-agent is its own
+  `invoke_agent billing` *under* the `execute_tool ask_billing` that invoked it, not a second
+  root. When invoice lookup gets slow, you will see it at the leaf, and the parents will be slow
+  too. If you only look at the root, you will blame "the agent".
+- **The span covers the logical operation, including retries.** A `chat` span that retried a 503
+  once should cover both attempts. The retry is an event on that span, not a second `chat`.
+
+The lab's tracer (`otel.py`) is a small, standard-library stand-in for the OpenTelemetry SDK: you
+open a span with `with tracer.span(name, kind=..., **attrs)`, and contextvars tracks the parent
+so a nested `with` becomes a child. The official SDK does the same job, plus exporters and
+context propagation across processes. You can switch later without renaming anything, because the
+span names and attributes already follow the convention.
+
+## 3. Logging prompts safely (PII)
+
+`gen_ai.input.messages`, `gen_ai.system_instructions`, `gen_ai.tool.call.arguments` and
+`gen_ai.tool.call.result` are **opt-in** in the conventions, and for a reason: they are where
+emails, phone numbers, order contents and sometimes payment details end up. A trace store is not
+your production database. If it holds raw prompts, it is a copy of customer data with a longer
+life and a wider audience (anyone who can open the UI).
+
+In the lab the fake backend *deliberately* returns addresses such as `dana.lee@initech.example`
+and `+1-555-010-1001`. Before those strings are written on a span, replace them with `[EMAIL]` and
+`[PHONE]`. Walk nested dicts and lists, not just top-level strings. Two habits travel to
+production:
+
+- **Redact on the way in**, not when someone looks. Once a raw email is on disk, deleting it from
+  the UI does not un-export it.
+- **Prefer a reference when the payload is large or sensitive.** The conventions also define
+  `gen_ai.input.messages_ref`: a URI to a tighter store, rather than the messages themselves.
+  The lab stays with in-span redaction, which is enough for a short tool result.
+
+The lab's recorded fixtures still contain the raw tool results, because they are a replay of what
+the model saw. Treat that as a different, access-controlled store. The **exported** traces must
+not.
+
+<CodeExercise id="redactPii" />
+
+## 4. Sampling production for review
+
+You cannot read every trace, and in a hosted tool you also pay per span (L.8). The usual
+compromise is **tail-based sampling**:
+
+1. Always keep traces that have an ERROR span.
+2. Always keep traces whose root is slower than a threshold (the lab uses 2 seconds).
+3. Of the rest, keep a random fraction `rate` (head sampling), so you still have a picture of the
+   healthy traffic.
+
+The interesting cases — failures and slowness — are then in the review queue, and the bill stays
+predictable. If you also export HTTP client spans, database spans or framework spans into the same
+backend, they count too. Filter what you send.
+
+<CodeExercise id="tailSample" />
+
+## 5. Finding a regression from traces alone
+
+A latency regression hides in one span name. Comparing **p95 duration per span name**, not the
+trace total, is what finds it. The parent `invoke_agent` will look slow whenever a child is; the
+leaf is the cause.
+
+The lab ships two practice dumps (`data/baseline.json` and `data/incident.json`, 24 traces each,
+same shape, no model involved) and a sealed dump with the same kind of fault in a different
+place. The reference diagnosis of the practice incident:
+
+| span name | baseline p95 | incident p95 | ratio |
+|---|---|---|---|
+| `execute_tool lookup_order` | 15.6 ms | 2083.2 ms | **134×** |
+| `chat` | ~40 ms | ~40 ms | ~1× |
+| `invoke_agent returns` | up (it contains the tool) | up | not the cause |
+
+On the sealed dump the slow span is inside the billing sub-agent. If you only look at the root,
+you miss it. These numbers are from the synthetic dumps; they are not model recordings.
+
+## Lab: instrument the agent and find the regression
+
+<LabLink id="d1" tag="d1-v1">fde-labs/labs/d1 @ d1-v1</LabLink>
+
+```bash
+python debug.py --target solution          # the reference diagnosis, $0
+$EDITOR starter/instrument.py starter/redact.py starter/sample.py
+python run.py --show                       # recorded agent, writes runs/traces.json
+$EDITOR starter/diagnose.py starter/root_cause.md
+python debug.py
+python l8_export.py                        # L.8: local OTLP collector, no key
+python check.py                            # includes the sealed incident
+```
+
+## Assessment
+
+`check.py` requires the instrumentation tests (span tree, GenAI attributes, redaction, sampling),
+a correct diagnosis of the sealed incident (the named span at least 50× slower at p95), a
+root-cause note that names a span, a magnitude and a next step, and an L.8 export record.

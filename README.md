@@ -45,7 +45,12 @@ turned off with `npx next telemetry disable` (it's build tooling; the site itsel
 2. Register it in `lib/content.ts`.
 3. `npm run build`.
 
-## Status (phase 1)
+## Status (Stage 1, in progress)
 
-- Ready: **L-min** (L.1–L.4) with 4 in-browser exercises, paired with `fde-labs/labs/lab-0` (`lab-0-v1`).
-- Outline stubs: every other module in Tracks L, T0, A–F, and capstones, from the blueprint.
+Ready modules have a lesson, in-browser exercises where they help, and a tagged lab in `fde-labs`.
+The rest of the blueprint still renders as an outline stub.
+
+- **Ready:** L-min (L.1–L.4, `lab-0-v3`); T0 (0.1–0.3); A1 with L.6 and L.7 (`a1-v2`); A2 with L.5 (`a2-v1`); E1 (`e1-v1`); D1 with L.8 (`d1-v1`).
+- **Not started:** C1–C3 (error analysis, datasets, evaluators); A5 (retrieval); D2 core with L.9 (OWASP, guardrails, sandboxes); D3 with L.10 (deploy).
+- **F1–F4** (field craft, parallel from week 1): format still being decided; leave them alone for now.
+- CI for the labs and the site is written locally on a `ci-pending` branch and has not been pushed.

@@ -1,0 +1,90 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "d1-v1 · l8_export.py posted OTLP/HTTP JSON to a local collector (200); Langfuse Cloud and Phoenix themselves not exercised ($0, no accounts) · Langfuse pricing, billable-units and OTLP docs, and Phoenix self-hosting docs, checked 2026-12-01",
+  minutes: 45,
+  lab: { id: "d1", tag: "d1-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: Langfuse Hobby and self-hosted Phoenix, OTLP endpoints, billable-units math; graded inside lab d1-v1." },
+  ],
+};
+
+D1 produces traces. This module is how to **send them to a tool you control** and look at a failure
+there. You do not need a paid plan, and you do not need a new account to pass the lab: the default
+path posts to a collector on 127.0.0.1. The two hosted options below are for when you want a UI.
+
+## 1. Worked example: Langfuse Cloud Hobby, or Phoenix on your machine
+
+**Langfuse Cloud Hobby** (docs checked 2026-12-01): free, no credit card, 50,000 billable units a
+month, 30 days of data access, 2 users. A **billable unit** is any trace, observation (a span),
+score, or Topics facet summary you send or that Langfuse itself creates. Units are counted at
+ingest; deleting a trace later does not give them back.
+
+The 24-trace incident dump in the D1 lab is 24 traces + 144 spans = **168 units**. You could send
+that dump about 297 times in a month before hitting the cap. If your OpenTelemetry pipeline also
+forwards HTTP or database spans, those count too — Langfuse documents this as a common way to
+burn the quota by accident.
+
+Ingest is OTLP/HTTP (JSON or protobuf; not gRPC) at
+`https://cloud.langfuse.com/api/public/otel/v1/traces` (EU). US and Japan hosts are
+`https://us.cloud.langfuse.com` and `https://jp.cloud.langfuse.com`. Authenticate with Basic auth
+(`publicKey:secretKey`) and send `x-langfuse-ingestion-version: 4` so new data appears in the v4
+UI without a delay of up to ten minutes. The D1 script does this when `LANGFUSE_PUBLIC_KEY` and
+`LANGFUSE_SECRET_KEY` are set.
+
+Self-hosted Langfuse OSS is also free (MIT license, no per-unit fee) if you would rather run it
+yourself. That is a bigger install than this lab needs.
+
+**Self-hosted Arize Phoenix** (docs checked 2026-12-01): free, no licence, no usage cap, data stays
+on your machine. A local instance needs no API key:
+
+```bash
+docker run --rm -p 6006:6006 -p 4317:4317 arizephoenix/phoenix
+# UI:              http://localhost:6006
+# OTLP/HTTP:      http://localhost:6006/v1/traces     (same port as the UI, not 4318)
+# OTLP/gRPC:      localhost:4317
+```
+
+Set `PHOENIX_COLLECTOR_ENDPOINT=http://localhost:6006` and rerun `python l8_export.py`. Pin the
+image tag in anything you leave running. Phoenix can be fully air-gapped; nothing is sent to Arize.
+
+<CodeExercise id="hobbyUnits" />
+
+## 2. OpenTelemetry GenAI spans, on the wire
+
+Both tools accept **OTLP**. The D1 tracer already builds an OTLP/HTTP JSON body: a
+`resourceSpans` list, each span with a 32-character hex `traceId`, a 16-character `spanId`,
+timestamps in nanoseconds, and attributes as `{key, value: {stringValue|intValue|...}}`. That is
+the same body `curl` can post, and the same body the official OpenTelemetry SDK would send.
+
+The local default in the lab is a tiny collector (`collector.py`) on 127.0.0.1 that speaks this
+protocol and writes what it accepted to a file. Passing the lab does not require Phoenix or
+Langfuse to be running. When you point the same exporter at one of them, you should see the D1
+tree from the lesson: `invoke_agent returns` with `chat` and `execute_tool` children, and a
+nested `invoke_agent billing` on the invoice tasks.
+
+## 3. Worked example: the planted failure, in a UI
+
+1. In the D1 lab, `python l8_export.py --file data/incident.json` (or export `runs/traces.json`
+   after a `run.py --bug slow_order`).
+2. Open the UI you chose. Filter or sort by duration.
+3. Find a long `invoke_agent returns` root, open it, and look at the children. In the practice
+   incident the leaf that accounts for the slowness is `execute_tool lookup_order`, at about
+   2 seconds, against a baseline p95 of 16 ms. The `chat` spans are unchanged.
+4. Write that down in `starter/root_cause.md`: the span, the magnitude, and what you would check
+   next (the `lookup_order` implementation, not the model provider).
+
+The sealed incident, which `check.py` grades automatically, plants the slowness in a different
+leaf. If you open that dump in a UI, start from the slow roots and walk *into* the billing
+sub-agent rather than stopping at `invoke_agent returns`.
+
+## 4. Keys, when you use a hosted tool
+
+Langfuse keys and a Phoenix API key (only needed when you turn authentication on) belong in the
+gitignored `.env`, or in Codespaces secrets (L.5), never in `.env.example`, a screenshot or a
+span attribute. The default `l8_export.py` path does not read a key.
+
+## Assessment
+
+In the D1 lab, `python check.py` (learner mode) requires `runs/l8-export.json` from a successful
+`python l8_export.py` run, plus the root-cause note. The local collector is enough. Opening
+Langfuse or Phoenix is optional, and recommended once, so you have seen a trace tree in a UI.

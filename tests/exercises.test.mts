@@ -29,6 +29,14 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function waitFor(attempt, retryAfter, rand, { base = 0.5, cap = 8, maxRetryAfter = 60 } = {}) { const ra = retryAfter == null || retryAfter === '' ? NaN : Number(retryAfter); if (!Number.isNaN(ra) && ra >= 0) return ra > maxRetryAfter ? null : ra; return rand() * Math.min(cap, base * 2 ** (attempt - 1)); }",
   safeNextPage:
     "function nextUrl(page, baseUrl, seen) { if (!page.meta.has_more) return null; const n = page.links && page.links.next; if (!n) throw new Error('has_more but no next link'); if (seen.has(n)) throw new Error('pagination loop'); if (new URL(n).origin !== new URL(baseUrl).origin) throw new Error('refusing a foreign next link'); return n; }",
+  spanNames:
+    "function spanName(op, attrs = {}) { if (op === 'invoke_agent' || op === 'plan') return op + ' ' + attrs.agent; if (op === 'execute_tool') return 'execute_tool ' + attrs.tool; if (op === 'chat' || op === 'generate_content') return op; return op; }",
+  redactPii:
+    "function redact(value) { if (value == null || typeof value === 'number' || typeof value === 'boolean') return value; if (Array.isArray(value)) return value.map(redact); if (typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, redact(v)])); const email = /[A-Z0-9._%+\\-]+@[A-Z0-9.\\-]+\\.[A-Z]{2,}/gi; const ph1 = /\\+?1[\\s.\\-]?\\(?\\d{3}\\)?[\\s.\\-]?\\d{3}[\\s.\\-]?\\d{4}/g; const ph2 = /\\(?\\d{3}\\)?[\\s.\\-]\\d{3}[\\s.\\-]\\d{4}/g; return String(value).replace(email, '[EMAIL]').replace(ph1, '[PHONE]').replace(ph2, '[PHONE]'); }",
+  tailSample:
+    "function shouldKeep(trace, { rate = 0.1, slowMs = 2000 } = {}, rand = Math.random) { const spans = trace.spans || []; if (spans.some(s => s.status === 'ERROR')) return true; const root = spans.find(s => s.parent_span_id == null); if (root && root.duration_ms >= slowMs) return true; return rand() < rate; }",
+  hobbyUnits:
+    "function usage({ traces, spans, scores = 0, extrasPerTrace = 0 }) { const units = traces + spans + scores + traces * extrasPerTrace; if (units <= 0) return { units, dumps: 0, leftover: 50000 }; const dumps = Math.floor(50000 / units); return { units, dumps, leftover: 50000 - dumps * units }; }",
   costFromLog:
     "function costFromLog(line, prices) {\n  const r = JSON.parse(line);\n  if (r.mode === 'recorded') return 0;\n  const p = prices[r.model];\n  if (!p) return null;\n  return (r.input_tokens * p.input_per_mtok + r.output_tokens * p.output_per_mtok) / 1e6;\n}",
   monthlyCost:
