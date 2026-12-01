@@ -1,9 +1,10 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "lab-0-v3 · recorded mode · gitleaks 8.30.1, verified locally (lab CI on GitHub pending)",
+  verifiedWith: "lab-0-v4 · recorded mode · gitleaks 8.30.1, verified locally (lab CI on GitHub pending). Public copy is the main path: repo push protection is off by default even on public repos and must be enabled explicitly; forks start with Actions disabled; gitleaks is the second layer. Private remains an alternative.",
   minutes: 30,
-  lab: { id: "lab-0", tag: "lab-0-v3" },
+  lab: { id: "lab-0", tag: "lab-0-v4" },
   changelog: [
+    { date: "2026-12-01", note: "Public copy is now the main path: turn repo push protection on explicitly (it is off by default even on public repos), enable Actions on a fork, keep gitleaks as the second layer; private copy remains an alternative. Lab updated to lab-0-v4." },
     { date: "2026-12-01", note: "Lab updated to lab-0-v3: labkit 1.3 (per-model reasoning map, reasoning tokens logged, native tool calling); recorded results unchanged." },
     { date: "2026-12-01", note: "Protections rewritten from GitHub docs checked today: covers public and private copies, push protection must be enabled explicitly, Actions must be enabled on forks, gitleaks as second layer. Lab now lab-0-v2." },
     { date: "2026-12-01", note: "First version: own copy of lab-0, .gitignore/.env.example check, GitHub protections, optional pre-commit scan." },
@@ -19,29 +20,32 @@ any key exists, so a mistake gets caught at the cheapest point:
 2. **A pre-commit secret scan** (gitleaks) stops a commit that contains a key, on your machine.
 3. **GitHub's protections** (secret scanning, push protection, branch rules) catch what reaches GitHub.
 
-## 1. Get your own copy
+## 1. Get your own public copy
 
-Pick one. All three give you a repo you own.
+The **main path** is a **public** copy you own, with no secrets in it. Public repos get free secret scanning,
+and they can use repo push protection, branch protection and rulesets at no cost. (A public repo with a
+key in it is still a leak — the protections catch the next mistake; they do not unsay the last one.)
 
-- **Template (recommended):** on the `fde-labs` repo page, **Use this template → Create a new repository**.
-- **Fork:** **Fork** on the repo page (you can't fork a repo you already own; use the template instead).
+Pick one:
+
+- **Fork (once the course repo is public):** **Fork** on the `fde-labs` repo page. Keep the fork **public**.
+  You can't fork a repo you already own; use the template instead.
+- **Template:** **Use this template → Create a new repository**, and create it as **public**.
 - **Just one lab, pinned to a version:**
   ```bash
-  bash scripts/new-from-lab.sh lab-0 ~/code/my-lab-0 lab-0-v1
+  bash scripts/new-from-lab.sh lab-0 ~/code/my-lab-0 lab-0-v4
   ```
+  Then publish that folder as a public repo of your own.
 
 Then open it locally, or in a Codespace / devcontainer (**Code → Codespaces**). The devcontainer installs pinned
 `gitleaks` and `pre-commit` and creates a key-free `.env` for you.
 
-<Callout tone="warn" title="Public or private copy? It changes what GitHub can do for you">
-A **fork of a private repo stays private** and can't be made public. A copy made with **Use this template**
-can be either. Which one you use is decided for this course's preview; the steps below cover both.
-
-- **Public copy (no secrets in it):** GitHub runs secret scanning for free, and you can turn on repo push protection,
-  branch protection and rulesets at no cost.
-- **Private copy on GitHub Free:** secret scanning, repo push protection, branch protection and rulesets are **not
-  offered** (branch protection and rulesets come with GitHub Pro). Your account's push protection only covers public
-  repos. Here the local pre-commit scan is your main guard.
+<Callout tone="warn" title="Private copy is the alternative, not the default">
+A **fork of a private repo stays private** and can't be made public. If you can only have a private copy, or you
+choose one, follow the private path in step 3. On GitHub Free, a private repo does **not** get secret scanning,
+repo push protection, branch protection or rulesets (branch protection and rulesets come with GitHub Pro). Your
+account's "push protection for yourself" only covers public repos. In that case the local gitleaks hook is your
+main guard, not a backup.
 </Callout>
 
 ## 2. Check what the repo ships
@@ -61,33 +65,36 @@ git check-ignore -v .env .env.local      # both should print the rule that ignor
 git check-ignore -v .env.example         # should print nothing (it's kept)
 ```
 
-## 3. Turn on GitHub's protections
+## 3. Turn on GitHub's protections (public path)
 
-Exact labels move around; these are GitHub's documented paths on 2026-12-01.
+Exact labels move around; these are GitHub's documented paths on 2026-12-01. Do these on **your** copy, in this order.
 
-**Everyone (your account):**
-
-- **Push protection for yourself:** profile picture → **Settings** → *Security* → **Code security** → *User* →
-  **Push protection for yourself**. It's normally on by default. Check it is, and leave it on. It blocks pushing known key
-  formats to **public** repos, and only those.
-- **Actions on your copy:** forks start with Actions **disabled**. Open the **Actions** tab and enable workflows,
-  so the lab checks can run on your pushes.
-
-**If your copy is public:**
+**On the public repo:**
 
 - **Secret Protection:** repo **Settings** → *Security and quality* → **Advanced Security** → *Secret Protection* →
   **Enable**. Secret scanning runs free on public repos.
-- **Push protection: turn it on yourself.** On the same page, *Push protection* → **Enable**. Don't assume it's on.
-  This is the setting that blocks a `git push` containing a known key format.
+- **Push protection: turn it on yourself.** On the same page, *Push protection* → **Enable**. **This is off by
+  default even on public repos.** Don't assume it's on. This is the setting that blocks a `git push` containing a
+  known key format.
 - **Protect `main`:** **Settings** → **Rulesets** → **New ruleset** → branch ruleset targeting the default branch, with
   **Restrict deletions** and **Block force pushes**. Or use **Settings → Branches → Add classic branch protection rule**.
   Optional: **Require a pull request before merging** (with 0 approvals you can still merge your own PRs).
+- **Actions:** forks start with Actions **disabled**. Open the **Actions** tab and enable workflows, so the lab
+  checks can run on your pushes. A template copy usually already has Actions on; check anyway.
 
-**If your copy is private (GitHub Free):** skip the repo-level items, because they aren't offered. Do the account items and
-the local scan (step 4), and treat `gitleaks` as your main guard.
+**On your account:**
 
-Either way, the local scan is the **second layer**: it runs before a secret ever leaves your machine, and it also covers
-private repos, chat pastes into files, and pushes to other hosts.
+- **Push protection for yourself:** profile picture → **Settings** → *Security* → **Code security** → *User* →
+  **Push protection for yourself**. It blocks pushing known key formats to **public** repos, and only those. Check
+  it is on, and leave it on.
+
+**If your copy is private (the alternative):** skip the repo-level items, because GitHub Free does not offer them.
+Do the account item if you like (it still only covers public repos) and treat the local scan in step 4 as your
+**main** guard.
+
+**Either way, install gitleaks as the second layer** (step 4). It runs before a secret ever leaves your machine, and
+it also covers private repos, chat pastes into files, and pushes to other hosts. GitHub's push protection is the
+net; the hook is the fence in front of it.
 
 ## 4. Install the local secret scan (optional, recommended)
 
@@ -109,8 +116,8 @@ python check.py      # .gitignore, .env.example, hook and record lines should PA
 ```
 
 <Checklist items={[
-  "I have my own copy of fde-labs (template, fork or new-from-lab.sh)",
+  "I have my own public copy of fde-labs (fork, template or new-from-lab.sh) — or I deliberately chose the private alternative",
   "check.py passes the .gitignore and .env.example lines",
-  "I turned on the GitHub protections my plan offers and ticked them in SETUP_RECORD.md",
-  "The pre-commit secret scan is installed (or I decided to skip it)",
+  "On a public copy: I enabled Secret Protection, turned repo push protection ON explicitly, enabled Actions, and ticked them in SETUP_RECORD.md",
+  "The pre-commit secret scan (gitleaks) is installed as the second layer (or I decided to skip it)",
 ]} />

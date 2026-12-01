@@ -12,7 +12,7 @@ needs it.
 
 ## What you'll have at the end
 
-- Your own copy of the starter labs, with secrets kept out of git and the protections your plan allows turned on.
+- Your own **public** copy of the starter labs (private is an alternative), with secrets kept out of git, **repo push protection turned on explicitly**, Actions enabled, and gitleaks installed as the second layer.
 - A rehearsed leak response: you've watched a scanner catch a fake key and walked the runbook.
 - A route for model calls: the **$0 route** (recorded, local or free tier) or **one** key in a course-only project, with an expiry where offered, a small prepaid balance (auto-reload off) and a spend limit.
 - A first logged model run, with the model, tokens and cost written to your run log.
@@ -21,7 +21,7 @@ needs it.
 
 | Step | Module | Time | You prove it with |
 |---|---|---|---|
-| 1 | <Link href="/modules/l-1/">L.1 Fork and protect the starter repo</Link> | ~30 min | `check.py`: `.gitignore`, `.env.example`, hook; protections ticked in `SETUP_RECORD.md` |
+| 1 | <Link href="/modules/l-1/">L.1 Get a public copy and turn protections on</Link> | ~30 min | `check.py`: `.gitignore`, `.env.example`, hook; public-path protections ticked in `SETUP_RECORD.md` |
 | 2 | <Link href="/modules/l-2/">L.2 Leak response, before any key exists</Link> | ~20 min | `drill.py finish` logs `runs/drill.json` |
 | 3 | <Link href="/modules/l-3/">L.3 One provider key or the $0 route, with a spend cap</Link> | ~15–30 min | route ticked in `SETUP_RECORD.md`; `.env` ignored by git |
 | 4 | <Link href="/modules/l-4/">L.4 First run</Link> | ~15 min | `run.py` logs model, tokens and cost |
@@ -36,8 +36,10 @@ When all four are done, `python check.py` in `labs/lab-0` shows every line as **
 
 ## Quick start
 
+The main path is a **public** copy you own. Fork `trapppjawww/fde-labs` (or use it as a template) and keep the copy public, then clone *your* repo. Repo push protection is **off by default even on public repos** — L.1 has you turn it on, enable Actions on a fork, and install gitleaks as the second layer.
+
 ```bash
-git clone https://github.com/trapppjawww/fde-labs.git
+git clone https://github.com/<you>/fde-labs.git    # your public fork or template copy
 cd fde-labs/labs/lab-0
 cp .env.example .env     # LAB_PROVIDER=recorded: no key, $0
 python run.py            # a recorded first run
