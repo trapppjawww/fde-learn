@@ -1,0 +1,45 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "a7-v1 · fictional Project Copper Hare / Project Glass Fen only (reserved .example emails, 555-010 phones). Deterministic stub and lab clock (1 lab-ms per lab token; parallel batches use max, not sum). Practice: team 3/3 in 1698 lab tokens, 635 lab-ms; official single agent 3/3 in 1536 lab tokens, 1536 lab-ms (1.11× tokens, lower lab-ms); naive telephone 0/3 in 249. Sealed holdout: team 3/3 in 1680, 631 lab-ms; single 3/3 in 1520, 1520 lab-ms; naive 0/3 in 244. Starter: serial telephone, JSON report. Optional agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "a7", tag: "a7-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: when to fan out, token economics, artifacts vs telephone, lab-ms and a short framework tour; fan-out, latency, handoff and framework exercises; lab a7-v1 (single agent vs orchestrator plus sub-agents, decision memo)." },
+  ],
+};
+
+A team of sub-agents is not automatically better. This module is how you **know when parallel sub-agents earn their token cost**, how you **orchestrate with handoffs and filesystem artifacts** instead of a game of telephone, and how you **read a framework** only after you have built the same ideas from scratch.
+
+The lab is a fictional three-slice research brief. The graded path is local and **$0**: a deterministic stub and a lab clock. Emails use reserved `.example` domains. Phones use the 555-010 range reserved for fiction. There is no real customer archive and no real personal data.
+
+## 1. Why multi-agent, and what it costs
+
+The useful reasons to fan out are **compression** (each sub-agent keeps a tight context) and **separation of concerns** (one slice, one worker). The cost is tokens. Anthropic has reported that a multi-agent research system can use about **15×** the tokens of a chat run. That is a published finding, not this lab's measurement. On the practice brief the official team uses **1.11×** the lab tokens of the official single agent, and it is faster on the lab clock (635 lab-ms vs 1536) because the three slices run as one parallel batch. Quality is tied at 3/3. Pay that premium when the slices are independent **and** latency matters. A one-question lookup does not earn it.
+
+<CodeExercise id="whenToFanOut" />
+
+## 2. Delegation, effort and a deterministic clock
+
+Delegation prompts should name **one** question, not "summarize the archive." Deep effort searches and then reads; light effort stops at teasers, which do not leak answers. Latency in the lab is **lab-ms**: one lab-ms per lab token on a call. A parallel batch is the **max**, not the sum. Lab-ms are not hosted-API latency and are not wall time measured on the box — the decision memo has to say so.
+
+<CodeExercise id="labLatency" />
+
+## 3. Artifacts instead of a game of telephone
+
+A chat handoff is compressed by the host: gold names and figures are dropped, and only a short abstract survives. If the orchestrator must cite a fact, the sub-agent writes a **filesystem artifact** and the parent reads the file. That is how the official team scores 3/3. The naive starter fans out one unfocused light sub-agent per document over a telephone handoff and scores 0/3. It looks cheap only because those workers never read a source.
+
+<CodeExercise id="pickHandoff" />
+
+## 4. Framework tour, after you have built this from scratch
+
+Once the orchestrator, the sub-agents and the artifacts are yours, a framework is a map, not a starting point.
+
+- **LangGraph** abstracts a graph of nodes and a shared state (and checkpoints on that state).
+- **OpenAI Agents SDK** abstracts agents, tools and handoffs.
+- **Claude Agent SDK** abstracts a tool-using agent session.
+
+They wrap the same ideas you just wrote by hand. Read their code after the lab, not instead of it.
+
+<CodeExercise id="frameworkAbstracts" />
+
+The write-up the exam grades is a **one-page decision memo**: quality, lab tokens, lab-ms, single vs team vs telephone, and a recommendation a stakeholder can act on.

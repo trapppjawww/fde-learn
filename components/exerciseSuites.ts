@@ -1719,4 +1719,79 @@ export const exercises = {
     },
     solutionNote: "The world is not idempotent: every apply appends. Stable ids are how a replay after a chaos kill stays unique. A send with no key is always new.",
   },
+  whenToFanOut: {
+    title: "When do parallel sub-agents earn their token cost?",
+    prompt:
+      "Write whenToFanOut(slices, needLatency). slices is a list of independent research questions. needLatency is a boolean. Return 'team' only when there are two or more slices and needLatency is true. Otherwise return 'single'. A one-question lookup does not earn a token premium.",
+    language: "javascript",
+    height: 180,
+    starter:
+      "function whenToFanOut(slices, needLatency) {\n  return 'team';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return whenToFanOut;`)();
+      return [
+        { name: "three independent slices and a latency need use a team", ok: f(["approver", "supplier", "reopen"], true) === "team" },
+        { name: "three slices with no latency need stay on a single agent", ok: f(["approver", "supplier", "reopen"], false) === "single" },
+        { name: "one question does not earn a team, even if latency matters", ok: f(["approver"], true) === "single" },
+        { name: "an empty brief stays on a single agent", ok: f([], true) === "single" },
+      ];
+    },
+    solutionNote: "Fan out when the work is independent and you need the wait to be the max, not the sum. Quality alone is not a reason to pay more tokens.",
+  },
+  labLatency: {
+    title: "Lab-ms: a parallel batch is the max, not the sum",
+    prompt:
+      "Write labLatency(batches). batches is a list of batches; each batch is a list of per-call lab-ms (already computed). A batch costs the maximum of its calls. The total is the sum of batch costs. Return 0 for no batches. These are lab-ms, not hosted-API latency.",
+    language: "javascript",
+    height: 200,
+    starter:
+      "function labLatency(batches) {\n  return batches.flat().reduce((a, b) => a + b, 0);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return labLatency;`)();
+      return [
+        { name: "one parallel batch of 400, 250, 100 costs 400, not 750", ok: f([[400, 250, 100]]) === 400 },
+        { name: "a plan batch of 80 plus a parallel batch of 400, 250 is 480", ok: f([[80], [400, 250]]) === 480 },
+        { name: "three serial calls add", ok: f([[10], [20], [30]]) === 60 },
+        { name: "no batches is 0", ok: f([]) === 0 },
+      ];
+    },
+    solutionNote: "The official single agent is serial, so lab-ms equal the token total. The official team pays max(sub-agents) for the batch, then a short serial read of the artifacts.",
+  },
+  pickHandoff: {
+    title: "Artifacts, not a game of telephone",
+    prompt:
+      "Write pickHandoff(mustCite). Return 'artifact' when the parent must cite a fact later, otherwise 'telephone'. A chat handoff is compressed: gold names and figures are dropped.",
+    language: "javascript",
+    height: 150,
+    starter:
+      "function pickHandoff(mustCite) {\n  return 'telephone';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return pickHandoff;`)();
+      return [
+        { name: "a fact the parent must cite goes in an artifact", ok: f(true) === "artifact" },
+        { name: "a disposable status line can travel by telephone", ok: f(false) === "telephone" },
+        { name: "mustCite is not ignored when it is true", ok: f(true) !== "telephone" },
+      ];
+    },
+    solutionNote: "The official team writes artifacts/{id}.md and the orchestrator reads the file. The naive telephone path scores 0/3 because the host has already dropped the answer.",
+  },
+  frameworkAbstracts: {
+    title: "What each framework abstracts",
+    prompt:
+      "Write frameworkAbstracts(name). Return a short label for the main abstraction: 'langgraph' -> 'graph and state', 'openai-agents' -> 'agents and handoffs', 'claude-agent' -> 'agent session'. Return null for an unknown name. Read framework code after you have built the orchestrator from scratch, not instead of it.",
+    language: "javascript",
+    height: 200,
+    starter:
+      "function frameworkAbstracts(name) {\n  return name;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return frameworkAbstracts;`)();
+      return [
+        { name: "LangGraph is a graph and a shared state", ok: f("langgraph") === "graph and state" },
+        { name: "OpenAI Agents SDK is agents and handoffs", ok: f("openai-agents") === "agents and handoffs" },
+        { name: "Claude Agent SDK is an agent session", ok: f("claude-agent") === "agent session" },
+        { name: "an unknown name returns null", ok: f("yesterday's wrapper") === null },
+      ];
+    },
+    solutionNote: "The labels are maps, not product reviews. Once you have written an orchestrator, a sub-agent and an artifact, you can see what each SDK is hiding.",
+  },
 } satisfies Record<string, Exercise>;

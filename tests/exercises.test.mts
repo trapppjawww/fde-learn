@@ -278,6 +278,24 @@ const solutions: Record<keyof typeof exercises, string> = {
   if (effect.id && outbox.some((e) => e.id === effect.id)) return outbox;
   return outbox.concat(effect);
 }`,
+
+  whenToFanOut: String.raw`function whenToFanOut(slices, needLatency) {
+  return slices.length >= 2 && needLatency ? 'team' : 'single';
+}`,
+  labLatency: String.raw`function labLatency(batches) {
+  return batches.reduce((sum, batch) => sum + Math.max(0, ...batch), 0);
+}`,
+  pickHandoff: String.raw`function pickHandoff(mustCite) {
+  return mustCite ? 'artifact' : 'telephone';
+}`,
+  frameworkAbstracts: String.raw`function frameworkAbstracts(name) {
+  const map = {
+    langgraph: 'graph and state',
+    'openai-agents': 'agents and handoffs',
+    'claude-agent': 'agent session',
+  };
+  return Object.prototype.hasOwnProperty.call(map, name) ? map[name] : null;
+}`,
 };
 
 for (const [id, ex] of Object.entries(exercises)) {
