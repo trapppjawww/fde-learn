@@ -1,9 +1,10 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "lab-0-v2 · provider docs and pricing pages checked 2026-12-01 · stub-server tests for each provider's spend-stop errors",
+  verifiedWith: "lab-0-v3 · provider docs, pricing pages and OpenRouter /endpoints checked 2026-12-01 · stub-server tests for each provider's spend-stop errors and reasoning fields",
   minutes: 25,
-  lab: { id: "lab-0", tag: "lab-0-v2" },
+  lab: { id: "lab-0", tag: "lab-0-v3" },
   changelog: [
+    { date: "2026-12-01", note: "OpenRouter: buy $10 once (the 5.5% fee has a $0.80 minimum, so $5 loses about 16%) and check the 1,000/day :free cap with GET /api/v1/key. Reasoning effort per provider and model is now confirmed and set by labkit's reasoning map; new top-up and effort exercises. Lab updated to lab-0-v3." },
     { date: "2026-12-01", note: "Corrected from provider docs checked today: key expiry per provider (none on Gemini), one project/workspace per course, no cap stops spending instantly, real worst case, spend-stop error codes, $0 routes (no free tier on OpenAI/Anthropic), OpenRouter fee and provider pinning." },
     { date: "2026-12-01", note: "First version: $0 routes vs one capped key, provider terms, budget exercise." },
   ],
@@ -22,11 +23,24 @@ You can finish all of Stage 1 and Track F at **$0**. Pick a paid key only if you
 | **Gemini free tier** (`gemini`) | Google account, no billing | light live runs | **Google may use your prompts and outputs**, and human reviewers may read them; 18+; not offered in the EEA, Switzerland or the UK |
 | **One paid key** (`openai`, `anthropic`, `openrouter`, `gemini`) | card, small prepaid credit | everything, live | you pay; set it up as below |
 
-{/* TODO(research): free-model daily cap threshold ($9 vs $10 of credits) and OpenRouter long-context tiers are pending with Research; best guess kept. */}
-**OpenRouter notes:** paid models are billed at the provider's list price, and OpenRouter adds a **5.5% fee when you buy
-credits** (so $10 of credit costs about $10.55). Buying at least about $10 of credits ever raises the `:free` daily cap to
-1,000. OpenRouter can route one model to different upstream providers; pin a provider in your request settings if you need
-results you can compare. Auth docs: [openrouter.ai/docs/api/reference/authentication](https://openrouter.ai/docs/api/reference/authentication).
+**OpenRouter notes.** Paid models cost the provider's list price. OpenRouter adds a **5.5% fee when you buy credits, with a
+$0.80 minimum**. So a $5 top-up costs $5.80 and loses about **16%** to the fee; $10 costs $10.80 (8%). Above about
+$14.55 you pay the plain 5.5%.
+
+If you use `:free` models, **buy $10 of credits once**. That lifts the `:free` daily cap from 50 to **1,000 requests**.
+Then check it worked. The response shows your limits, never your key:
+
+```bash
+curl -s https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY"
+# look for: "free_model_daily_requests": { "limit": 1000, ... }
+```
+
+Run that in your terminal with the key exported from `.env`, never in a shared or recorded session. If `limit` still
+shows 50, the credit hasn't landed yet. OpenRouter can route one model to different upstream providers, sometimes at
+flex (cheaper) or priority (pricier) rates; pin a provider in your request settings if you need results and prices you
+can compare. Auth docs: [openrouter.ai/docs/api/reference/authentication](https://openrouter.ai/docs/api/reference/authentication).
+
+<CodeExercise id="topUpFee" />
 
 ## If you choose a paid key: set it up in this order
 
@@ -38,7 +52,8 @@ results you can compare. Auth docs: [openrouter.ai/docs/api/reference/authentica
    - **OpenRouter:** set an expiry date (`expires_at`) when you create the key. It can't be changed later.
    - **Gemini:** keys have **no expiry setting**. Put a rotation reminder in your calendar: create a new key, delete the old one.
 3. **Cap the money before the first call.**
-   - Buy only a **small amount of prepaid credit** (providers' minimums are about $5), and leave **auto-reload off**.
+   - Buy only a **small amount of prepaid credit** (most providers' minimums are about $5; on OpenRouter buy $10, see
+     above), and leave **auto-reload off**.
    - Then also set the provider's own limit: an OpenAI project hard limit (turn on *Enforce a hard limit*), an Anthropic
      workspace spend limit, an OpenRouter per-key credit limit, or a Gemini project spend cap (marked experimental).
 4. **The key goes in `.env` only.** Never in code, `.env.example`, a screenshot, a chat, or this site.
@@ -55,12 +70,31 @@ LAB_PROVIDER=anthropic
 LAB_MODEL=claude-haiku-5-5
 ANTHROPIC_API_KEY=<paste here, and only here>
 LAB_MAX_USD_PER_RUN=0.05
-LAB_REASONING_EFFORT=low
 ```
 
-{/* TODO(research): exact reasoning-effort parameter per provider is a best guess pending Research. */}
-**Hidden reasoning tokens are billed.** Reasoning models "think" in tokens you never see, and they're billed as output.
-The labs default to `LAB_REASONING_EFFORT=low`, which labkit sends to OpenAI, Gemini and OpenRouter.
+**Hidden reasoning tokens are billed.** Reasoning models "think" in tokens you never see. Those tokens are billed as
+output and count toward `max_tokens`. You don't need to set anything: labkit's reasoning map
+(`labkit/reasoning.json`) picks a low effort for each model and sends each API's own field.
+
+| Route | Field labkit sends | Lowest setting it uses | Can thinking be turned off? |
+|---|---|---|---|
+| OpenAI Chat Completions | `reasoning_effort` | `low` (`minimal` isn't offered on GPT-6 Luna / 6.1 Terra) | yes, `none` |
+| OpenAI Responses | `reasoning.effort` | `low` | yes, `none` |
+| Anthropic | `output_config.effort` | `low`, plus `thinking: {type: "disabled"}` on Haiku 5.5 | Haiku yes (at effort high or lower); Sonnet 5.5 no, its lowest is `between_tools` |
+| Gemini (native) | `thinkingConfig.thinkingLevel` | flash-lite `minimal` (its default); Hydrogen `low` | no, on either |
+| OpenRouter | `reasoning.effort` | `low` (flash-lite `minimal`) | never on Sonnet 5.5, Gemini 3.5 flash-lite or Gemini 4 Hydrogen (reasoning is mandatory there) |
+
+labkit refuses a setting the model would reject before anything is sent. It also drops `temperature` where a model
+rejects it (Claude Haiku and Sonnet 5.5 return 400 for any non-default value), and never sends Anthropic
+`budget_tokens` (also 400). `LAB_REASONING_EFFORT` is only an override.
+
+**Base estimates on measured numbers.** Every live run logs the reasoning tokens the provider reports
+(`reasoning_tokens` for OpenAI and OpenRouter, `thoughtsTokenCount` for Gemini; Anthropic counts thinking inside
+`output_tokens`). `python scripts/measured_cost.py` averages your own runs. The optional
+`python scripts/smoke_models.py --live --yes-spend` makes one tiny call per model and route you hold a key for, a few
+cents in total. It's never part of the tests or CI. Start with `--dry-run`, which sends nothing.
+
+<CodeExercise id="effortFields" />
 
 ## What it looks like when a limit stops you
 

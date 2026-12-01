@@ -1,9 +1,10 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "a1-v1 · reference table replayed from real runs on Ollama qwen2.5:3b, verified locally (CI pending) · pattern contracts tested with a scripted model",
+  verifiedWith: "a1-v2 · reference table replayed from real runs on Ollama qwen2.5:3b, verified locally (CI pending) · pattern contracts tested with a scripted model",
   minutes: 300,
-  lab: { id: "a1", tag: "a1-v1" },
+  lab: { id: "a1", tag: "a1-v2" },
   changelog: [
+    { date: "2026-12-01", note: "Lab updated to a1-v2: labkit 1.3 (per-model reasoning map, reasoning tokens logged, native tool calling); recorded results unchanged." },
     { date: "2026-12-01", note: "First version: six lessons, voting and pattern-choice exercises, lab a1-v1 (seven patterns in plain Python, comparison table, design review)." },
   ],
 };
@@ -109,7 +110,7 @@ What to take from it:
 
 ## Lab: six patterns, one task, one table
 
-<LabLink id="a1" tag="a1-v1">fde-labs/labs/a1 @ a1-v1</LabLink>
+<LabLink id="a1" tag="a1-v2">fde-labs/labs/a1 @ a1-v2</LabLink>
 
 ```bash
 python eval.py --target solution                    # the reference table, $0

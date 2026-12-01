@@ -1,9 +1,10 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "a1-v1 compare.py · Ollama 0.40.19 with qwen2.5:3b and qwen2.5:0.5b on an 8-core CPU box, verified locally (CI pending)",
+  verifiedWith: "a1-v2 compare.py · Ollama 0.40.19 with qwen2.5:3b and qwen2.5:0.5b on an 8-core CPU box, verified locally (CI pending)",
   minutes: 40,
-  lab: { id: "a1", tag: "a1-v1" },
+  lab: { id: "a1", tag: "a1-v2" },
   changelog: [
+    { date: "2026-12-01", note: "Lab updated to a1-v2: labkit 1.3 (per-model reasoning map, reasoning tokens logged, native tool calling); recorded results unchanged." },
     { date: "2026-12-01", note: "First version: Ollama and LM Studio through labkit, speed/context/quality trade-offs, compare.py report." },
   ],
 };
@@ -67,7 +68,7 @@ compare pass rate, latency and what the hosted run would cost.
 
 ## Lab: one eval, two models
 
-In the A1 lab (<LabLink id="a1" tag="a1-v1">fde-labs/labs/a1 @ a1-v1</LabLink>):
+In the A1 lab (<LabLink id="a1" tag="a1-v2">fde-labs/labs/a1 @ a1-v2</LabLink>):
 
 ```bash
 # $0 demo from recordings: two local models

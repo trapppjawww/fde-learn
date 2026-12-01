@@ -9,6 +9,10 @@ const solutions: Record<keyof typeof exercises, string> = {
   leakRegex: "/fdelab_fake_[0-9a-f]{32}(?![0-9a-f])/",
   budget:
     "function allowCall({ promptTokens, maxOutputTokens, inPerM, outPerM, capUSD }) {\n  return (promptTokens * inPerM + maxOutputTokens * outPerM) / 1e6 <= capUSD;\n}",
+  topUpFee:
+    "function topUp(a) { const fee = Math.round(Math.max(a * 0.055, 0.8) * 100) / 100; return { fee, total: Math.round((a + fee) * 100) / 100, feePct: Math.round(1000 * fee / a) / 10 }; }",
+  effortFields:
+    "function fields(route, effort, e) { if (effort === 'none' && e.mandatory) throw new Error('mandatory'); if (!e.efforts.includes(effort)) throw new Error('unsupported'); if (route === 'openai-chat') return { reasoning_effort: effort }; if (route === 'openai-responses' || route === 'openrouter') return { reasoning: { effort } }; if (route === 'anthropic') { const o = { output_config: { effort } }; if (e.thinking && (e.thinkingEfforts || []).includes(effort)) o.thinking = e.thinking; return o; } if (route === 'gemini-native') return { generationConfig: { thinkingConfig: { thinkingLevel: effort.toUpperCase() } } }; return {}; }",
   costFromLog:
     "function costFromLog(line, prices) {\n  const r = JSON.parse(line);\n  if (r.mode === 'recorded') return 0;\n  const p = prices[r.model];\n  if (!p) return null;\n  return (r.input_tokens * p.input_per_mtok + r.output_tokens * p.output_per_mtok) / 1e6;\n}",
   monthlyCost:

@@ -1,9 +1,10 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "l-6-v1 · mock provider + recorded qwen2.5:3b loop, verified locally (CI pending) · GitHub, Modal and Cloudflare budget docs checked 2026-12-01",
+  verifiedWith: "l-6-v2 · mock provider + recorded qwen2.5:3b loop, verified locally (CI pending) · GitHub, Modal and Cloudflare budget docs checked 2026-12-01",
   minutes: 45,
-  lab: { id: "l-6", tag: "l-6-v1" },
+  lab: { id: "l-6", tag: "l-6-v2" },
   changelog: [
+    { date: "2026-12-01", note: "Lab updated to l-6-v2: labkit 1.3 (per-model reasoning map, reasoning tokens logged, native tool calling); recorded results unchanged." },
     { date: "2026-12-01", note: "First version: loop cost math, step and dollar guard with pre-flight check, platform budgets, lab l-6-v1." },
   ],
 };
@@ -70,7 +71,7 @@ The safest setting for a learner is the GitHub one: **don't add a payment method
 
 ## Lab: stop a looping agent before your provider does
 
-<LabLink id="l-6" tag="l-6-v1">fde-labs/labs/l-6 @ l-6-v1</LabLink>. Everything runs at $0: a local mock provider plays
+<LabLink id="l-6" tag="l-6-v2">fde-labs/labs/l-6 @ l-6-v2</LabLink>. Everything runs at $0: a local mock provider plays
 an OpenAI project with a $0.01 hard limit.
 
 ```bash

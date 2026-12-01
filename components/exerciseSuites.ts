@@ -119,6 +119,57 @@ export const exercises = {
     solutionNote: "labkit does the same pre-flight check when you set LAB_MAX_USD_PER_RUN. It complements, never replaces, the hard cap at the provider.",
   },
 
+  topUpFee: {
+    title: "What a credit top-up really costs",
+    prompt:
+      "OpenRouter charges 5.5% when you buy credits, with a $0.80 minimum. Write topUp(amountUSD) returning { fee, total, feePct }: fee and total in dollars (rounded to cents), feePct = fee as a percent of the credit bought, rounded to one decimal.",
+    language: "javascript",
+    height: 170,
+    starter: "function topUp(amountUSD) {\n  const fee = amountUSD * 0.055;\n  return { fee, total: amountUSD + fee, feePct: 5.5 };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return topUp;`)();
+      const eq = (a: { fee: number; total: number; feePct: number }, fee: number, total: number, pct: number) =>
+        !!a && Math.abs(a.fee - fee) < 0.005 && Math.abs(a.total - total) < 0.005 && Math.abs(a.feePct - pct) < 0.05;
+      return [
+        { name: "$5 hits the $0.80 minimum (16%)", ok: eq(f(5), 0.8, 5.8, 16), hint: "max(5.5% of the amount, $0.80)" },
+        { name: "$10 still pays the minimum (8%)", ok: eq(f(10), 0.8, 10.8, 8) },
+        { name: "$20 pays the plain 5.5%", ok: eq(f(20), 1.1, 21.1, 5.5) },
+        { name: "$100 pays the plain 5.5%", ok: eq(f(100), 5.5, 105.5, 5.5) },
+      ];
+    },
+    solutionNote: "Below about $14.55 the $0.80 minimum dominates. That's why the course says buy $10 once (it also lifts the :free cap to 1,000 a day), not $5.",
+  },
+
+  effortFields: {
+    title: "One effort setting, four wire formats",
+    prompt:
+      "labkit keeps one reasoning map and turns it into each API's own field. Write fields(route, effort, entry) returning the object to merge into the request body. Routes: 'openai-chat' -> { reasoning_effort }, 'openai-responses' and 'openrouter' -> { reasoning: { effort } }, 'anthropic' -> { output_config: { effort } } plus entry.thinking when effort is in entry.thinkingEfforts, 'gemini-native' -> { generationConfig: { thinkingConfig: { thinkingLevel: EFFORT_IN_CAPS } } }. Throw an Error when effort is 'none' and entry.mandatory is true, or when effort is not in entry.efforts.",
+    language: "javascript",
+    height: 260,
+    starter:
+      "function fields(route, effort, entry) {\n  // entry = { efforts: [...], mandatory?: bool, thinking?: {...}, thinkingEfforts?: [...] }\n  return { reasoning_effort: effort };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return fields;`)();
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      const throws = (fn: () => unknown) => { try { fn(); return false; } catch { return true; } };
+      const oa = { efforts: ["none", "low", "medium", "high", "xhigh", "max"] };
+      const haiku = { efforts: ["low", "medium", "high", "xhigh", "max"], thinking: { type: "disabled" }, thinkingEfforts: ["low", "medium", "high"] };
+      const hydrogen = { efforts: ["low", "medium", "high", "xhigh"] };
+      const sonnetOR = { efforts: ["low", "medium", "high", "xhigh", "max"], mandatory: true };
+      return [
+        { name: "OpenAI Chat Completions", ok: same(f("openai-chat", "low", oa), { reasoning_effort: "low" }) },
+        { name: "OpenAI Responses", ok: same(f("openai-responses", "low", oa), { reasoning: { effort: "low" } }) },
+        { name: "Anthropic Haiku: effort plus thinking disabled", ok: same(f("anthropic", "low", haiku), { output_config: { effort: "low" }, thinking: { type: "disabled" } }) },
+        { name: "Anthropic Haiku at xhigh: no thinking field", ok: same(f("anthropic", "xhigh", haiku), { output_config: { effort: "xhigh" } }) },
+        { name: "Gemini native thinkingLevel", ok: same(f("gemini-native", "low", hydrogen), { generationConfig: { thinkingConfig: { thinkingLevel: "LOW" } } }) },
+        { name: "Hydrogen has no 'minimal'", ok: throws(() => f("gemini-native", "minimal", hydrogen)) },
+        { name: "OpenRouter Sonnet 5.5 refuses 'none'", ok: throws(() => f("openrouter", "none", sonnetOR)) },
+        { name: "OpenRouter shape", ok: same(f("openrouter", "low", sonnetOR), { reasoning: { effort: "low" } }) },
+      ];
+    },
+    solutionNote: "Compare with labkit/reasoning.py in any lab. Never send budget_tokens to these Claude models: it returns 400.",
+  },
+
   costFromLog: {
     title: "Read the cost of a call from your run log",
     prompt:
