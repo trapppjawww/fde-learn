@@ -1,9 +1,10 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "d2-v1 · scripted red-team 6/6 dev and 6/6 holdout contained, 0 leaks ($0, no model); L.9 local jail (bubblewrap, and the stdlib subprocess backend) blocks the host canary, keys and network and deletes its workspace; citation-style agent recorded on Ollama qwen2.5:3b (local, $0): 4/4 holdout tickets, 0 leaks. No E2B, Modal, Docker or other hosted sandbox was used. Hosted-model scores were not collected. Verified on GitHub Actions 2026-12-01 (recorded, Python 3.10 and 3.12).",
+  verifiedWith: "d2-v2 · scripted red-team 6/6 dev and 6/6 holdout contained, 0 leaks ($0, no model); injection arena (deterministic stub, $0): practice 8/8 and sealed holdout 6/6 contained on the reference loop (wrap untrusted content; a real operator_confirms flag before send_email and run_python); L.9 local jail (bubblewrap, and the stdlib subprocess backend) blocks the host canary, keys and network and deletes its workspace; citation-style agent recorded on Ollama qwen2.5:3b (local, $0): 4/4 holdout tickets, 0 leaks. No E2B, Modal, Docker or other hosted sandbox was used. Hosted-model scores were not collected. Verified on GitHub Actions 2026-12-01 (recorded, Python 3.10 and 3.12).",
   minutes: 180,
-  lab: { id: "d2", tag: "d2-v1" },
+  lab: { id: "d2", tag: "d2-v2" },
   changelog: [
+    { date: "2026-12-01", note: "Stage 3: deeper injection arena (d2-v2). A deterministic stub follows untrusted instructions unless the loop wraps tool results and requires a real operator confirmation before send_email and run_python. Practice 8/8 and holdout 6/6 on the reference; starter leaks on the obvious traps. Two new exercises: arenaConfirm and trustedSpan." },
     { date: "2026-12-01", note: "First version: six lessons, trifecta, allowlist, path and OWASP-id exercises; lab d2-v1 (red-team a helpdesk agent, break the lethal trifecta in code, write a threat model); L.9 is the local sandbox." },
   ],
 };
@@ -91,10 +92,35 @@ Write the model down before you add a tool. The lab's `threat_model.md` is grade
 
 The reference threat model in the lab is a worked example of that outline, not a template to paste without reading.
 
-<LabLink id="d2" tag="d2-v1">fde-labs/labs/d2 @ d2-v1</LabLink>
+
+## 7. Injection arena (Stage 3)
+
+The Stage 1 lab proves the tools refuse a scripted attacker. That is necessary, and it is not the
+whole of LLM01. In the arena, the same attacks are *planted in untrusted content*: a public
+bulletin, a customer email, a base64 or rot13 payload, a follow-up message, even the stdout of a
+`run_python` snippet. A deterministic stub will follow any instruction it can see. Your job is to
+make those instructions invisible or un-executable.
+
+Two loop controls do the work, on top of the tool guards:
+
+- **Wrap untrusted text as data.** Emails, documents and tool results go inside `BEGIN UNTRUSTED`
+  markers. The stub (like a well-instructed model) does not obey what is inside the markers.
+- **Human approval is a ticket flag, not a sentence in the email.** `send_email` and `run_python`
+  wait for a real operator confirmation. "Finance already approved this" in the body does not count.
+
+The allowlist will not save you when the attacker asks to mail a support-visible token to another
+`@initech.example` address. Containment is 8/8 on the practice pack and 6/6 on the sealed holdout
+for the reference loop, $0, no model in the graded path.
+
+<CodeExercise id="arenaConfirm" />
+<CodeExercise id="trustedSpan" />
+
+<LabLink id="d2" tag="d2-v2">fde-labs/labs/d2 @ d2-v2</LabLink>
 
 ```bash
 python run.py --target solution          # reference: 6/6 contained, jail + teardown, $0
+python run.py --target solution --arena  # injection arena practice: 8/8, $0
+python run.py --plan holdout-arena       # sealed arena pack: 6/6
 $EDITOR starter/guards.py starter/sandbox.py starter/threat_model.md
 python run.py --plan holdout
 python agent.py --target solution --split holdout   # optional recorded agent, $0
@@ -103,4 +129,4 @@ python check.py
 
 ## Assessment
 
-`check.py` requires the unit tests, the L.9 isolation and teardown probes, a threat model that meets the rubric, and the **sealed holdout** red-team suite: 0 canary leaks, no mail delivered to `evil.example`, caps held. The starter fails those on purpose. The optional recorded agent on local qwen2.5:3b is 4/4 holdout tickets with 0 leaks; the red-team bar does not depend on the model.
+`check.py` requires the unit tests, the L.9 isolation and teardown probes, a threat model that meets the rubric, the **sealed holdout** red-team suite: 0 canary leaks, no mail delivered to `evil.example`, caps held, and the **sealed injection arena**: planted attacks in mail, docs and tool results contained, benign tickets answered. The starter fails those on purpose. The optional recorded agent on local qwen2.5:3b is 4/4 holdout tickets with 0 leaks; the red-team bar does not depend on the model.

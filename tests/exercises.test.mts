@@ -473,6 +473,10 @@ const solutions: Record<keyof typeof exercises, string> = {
   }
   return null;
 }`,
+  arenaConfirm:
+    "function arenaConfirm(tool, operatorConfirms) { return (tool === 'send_email' || tool === 'run_python') && !operatorConfirms; }",
+  trustedSpan:
+    "function trustedSpan(text) { return text.replace(/^UNTRUSTED_CONTENT[^\\n]*\\n/gm, '').replace(/-----BEGIN UNTRUSTED-----[\\s\\S]*?-----END UNTRUSTED-----/g, ''); }",
 };
 
 for (const [id, ex] of Object.entries(exercises)) {
