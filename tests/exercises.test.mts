@@ -117,6 +117,70 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function wallMs(delays, parallel) { if (!delays.length) return 0; return parallel ? Math.max(...delays) : delays.reduce((a,b) => a+b, 0); }",
   alarmStop:
     "function allowNext(state, caps) { return state.steps < caps.maxSteps && state.usd <= caps.maxUsd; }",
+  inferKind: String.raw`function inferKind(values) {
+  const vs = values.filter(v => v !== null && v !== undefined && v !== '');
+  if (!vs.length) return 'empty';
+  function kind(v) {
+    if (typeof v === 'number' && v >= 20000 && v <= 80000) return 'excel_serial';
+    if (typeof v === 'number') return 'number';
+    const s = String(v).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s) || /^\d{4}\.\d{2}\.\d{2}$/.test(s) || /^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(s) || /^\d{1,2}\s+[A-Za-z]+\s+\d{4}$/.test(s)) return 'date';
+    if (s.includes('@')) return 'email';
+    if ((/\$|USD/i.test(s) || /^\d+,\d{2}$/.test(s)) && /\d/.test(s)) return 'money';
+    return 'string';
+  }
+  const counts = {};
+  for (const v of vs) counts[kind(v)] = (counts[kind(v)] || 0) + 1;
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return top[1] / vs.length >= 0.8 ? top[0] : 'mixed';
+}`,
+  normalizeDate: String.raw`function toISO(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'number' && value >= 20000 && value <= 80000) {
+    const d = new Date(Date.UTC(1899, 11, 30));
+    d.setUTCDate(d.getUTCDate() + Number(value));
+    return d.toISOString().slice(0, 10);
+  }
+  const s = String(value).trim();
+  let m;
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return s;
+  if ((m = s.match(/^(\d{4})\.(\d{2})\.(\d{2})$/))) return m[1] + '-' + m[2] + '-' + m[3];
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))) {
+    let y = +m[3];
+    if (y < 100) y += 2000;
+    const d = new Date(Date.UTC(y, +m[1] - 1, +m[2]));
+    return d.toISOString().slice(0, 10);
+  }
+  if ((m = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/))) {
+    const months = {jan:0,january:0,feb:1,february:1,mar:2,march:2,apr:3,april:3,may:4,jun:5,june:5,jul:6,july:6,aug:7,august:7,sep:8,sept:8,september:8,oct:9,october:9,nov:10,november:10,dec:11,december:11};
+    const mo = months[m[2].toLowerCase()];
+    if (mo === undefined) return null;
+    const d = new Date(Date.UTC(+m[3], mo, +m[1]));
+    return d.toISOString().slice(0, 10);
+  }
+  return null;
+}`,
+  normalizeMoney: String.raw`function toUSD(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'number') return value;
+  let s = String(value).replace(/USD/ig, '').replace(/\$/g, '').trim();
+  if (/^\d+,\d{2}$/.test(s)) return +s.replace(',', '.');
+  s = s.replace(/,/g, '');
+  const n = +s;
+  return Number.isFinite(n) ? n : null;
+}`,
+  contractRow: String.raw`function ok(row, fieldRules) {
+  for (const [k, rule] of Object.entries(fieldRules)) {
+    if (!(k in row) || row[k] === null || row[k] === undefined || row[k] === '') continue;
+    const v = row[k];
+    if (rule.type === 'number' && typeof v !== 'number') return false;
+    if (rule.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return false;
+    if (rule.type === 'enum' && !(rule.values || []).includes(v)) return false;
+    if (rule.format === 'email' && !/[^@\s]+@[^@\s]+\.(example|test)$/i.test(String(v))) return false;
+    if (rule.pattern && !(new RegExp(rule.pattern)).test(String(v))) return false;
+  }
+  return true;
+}`,
 
 };
 

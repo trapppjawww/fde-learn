@@ -1349,5 +1349,98 @@ export const exercises = {
     },
     solutionNote: "The alarm has to fire in your code, on this request, before a provider spend limit (which always lags) has to.",
   },
+
+  inferKind: {
+    title: "What kind of column is this?",
+    prompt:
+      "Write inferKind(values). Ignore null, undefined and ''. If at least 80% of the rest share one kind, return that kind; otherwise return 'mixed'. Kinds: 'date' for YYYY-MM-DD, YYYY.MM.DD, M/D/YYYY, M/D/YY, or 'D Mon YYYY'; 'excel_serial' for a number between 20000 and 80000; 'email' if it contains @; 'money' if a string matches currency like $42.00, USD 27.00 or 9,50; 'number' for other numbers; else 'string'. An empty list is 'empty'.",
+    language: "javascript",
+    height: 220,
+    starter:
+      "function inferKind(values) {\n  return 'string';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return inferKind;`)();
+      return [
+        { name: "ISO and US dates are dates", ok: f(["2026-11-18", "11/18/2026", "10 Nov 2026"]) === "date" },
+        { name: "an Excel serial is its own kind", ok: f([46293, 46344]) === "excel_serial" },
+        { name: "mixed date formats plus a name is mixed", ok: f(["2026-11-18", "Contoso"]) === "mixed" },
+        { name: "reserved emails", ok: f(["billing@contoso.example", "pay@northwind.example", ""]) === "email" },
+        { name: "empty is empty", ok: f([]) === "empty" || f([null, ""]) === "empty" },
+      ];
+    },
+    solutionNote: "The customer's README is not the schema. In the lab, dates in one column really do use four formats and an Excel serial.",
+  },
+
+  normalizeDate: {
+    title: "Normalize the dates in the dump",
+    prompt:
+      "Write toISO(value) returning YYYY-MM-DD or null. Accept YYYY-MM-DD, YYYY.MM.DD, M/D/YYYY, M/D/YY (yy + 2000), D Mon YYYY (Mon is a 3-letter or full English month), and an Excel serial (days since 1899-12-30, for numbers between 20000 and 80000).",
+    language: "javascript",
+    height: 220,
+    starter:
+      "function toISO(value) {\n  return null;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return toISO;`)();
+      return [
+        { name: "ISO stays ISO", ok: f("2026-11-18") === "2026-11-18" },
+        { name: "dotted ISO", ok: f("2026.11.16") === "2026-11-16" },
+        { name: "US date", ok: f("11/18/2026") === "2026-11-18" },
+        { name: "two-digit year", ok: f("11/22/26") === "2026-11-22" },
+        { name: "10 Nov 2026", ok: f("10 Nov 2026") === "2026-11-10" },
+        { name: "Excel serial 46293 is 2026-09-28", ok: f(46293) === "2026-09-28", hint: "Excel's 1900 system: add that many days to 1899-12-30" },
+      ];
+    },
+    solutionNote: "You don't have to parse every date on earth — just the ones in this dump, and write them down in the quality report.",
+  },
+
+  normalizeMoney: {
+    title: "A European comma is not a thousands separator",
+    prompt:
+      "Write toUSD(value) as a number of dollars, or null. Strip $ and USD. A string that is digits, a comma, and exactly two digits (like '9,50') is a European decimal, not 950. Other commas are thousands separators. Plain numbers stay numbers.",
+    language: "javascript",
+    height: 180,
+    starter:
+      "function toUSD(value) {\n  return null;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return toUSD;`)();
+      const near = (a: unknown, b: number) => typeof a === "number" && Math.abs(a - b) < 1e-9;
+      return [
+        { name: "$42.00", ok: near(f("$42.00"), 42) },
+        { name: "USD 27.00", ok: near(f("USD 27.00"), 27) },
+        { name: "9,50 is 9.50, not 950", ok: near(f("9,50"), 9.5) },
+        { name: "a real number 18.5", ok: near(f(18.5), 18.5) },
+        { name: "1,234.00 is one thousand", ok: near(f("1,234.00"), 1234) },
+      ];
+    },
+    solutionNote: "In the lab, the Notes sheet and the invoice also say 9.50, which is how you confirm it was a decimal comma, not a typo for 950.",
+  },
+
+  contractRow: {
+    title: "Does this row meet the contract?",
+    prompt:
+      "Write ok(row, fieldRules). fieldRules is {field: {type, pattern?, values?, format?}}. type is 'string', 'number', 'date' (YYYY-MM-DD) or 'enum' (values). format 'email' means a reserved .example or .test address. pattern is a JS regex source. Return true only if every field present passes. Missing fields are allowed here (required is checked elsewhere).",
+    language: "javascript",
+    height: 220,
+    starter:
+      "function ok(row, fieldRules) {\n  return true;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return ok;`)();
+      const rules = {
+        email: { type: "string", format: "email" },
+        status: { type: "enum", values: ["shipped", "delivered", "processing", "cancelled"] },
+        placed_on: { type: "date" },
+        total_usd: { type: "number" },
+        customer_id: { type: "string", pattern: "^CUS-\\d{3}$" },
+      };
+      return [
+        { name: "a clean fictional row passes", ok: f({ email: "billing@contoso.example", status: "shipped", placed_on: "2026-11-18", total_usd: 42, customer_id: "CUS-001" }, rules) === true },
+        { name: "a Gmail address fails the reserved-domain rule", ok: f({ email: "person@gmail.com" }, rules) === false },
+        { name: "Shipped (title case) fails the enum", ok: f({ status: "Shipped" }, rules) === false },
+        { name: "11/18/2026 is not an ISO date", ok: f({ placed_on: "11/18/2026" }, rules) === false },
+        { name: "CUS-1 fails the id pattern", ok: f({ customer_id: "CUS-1" }, rules) === false },
+      ];
+    },
+    solutionNote: "The contract is the agreement with the customer about the cleaned tables, not a description of the messy dump. A row that fails it does not ship.",
+  },
 } satisfies Record<string, Exercise>;
 

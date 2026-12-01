@@ -1,0 +1,59 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "e2-v1 · fictional Inkwell Office dump only (reserved .example emails, 555-010 phones). Practice: 6 customers, 15 orders, 7 invoices, contract holds (ORD-107 typo 420→42, ORD-108 cancelled by email, ORD-112 from mail). Sealed holdout: 6 customers, 10 orders, 5 invoices, contract holds. Starter: 0 orders, 0 invoices, JSON report. Optional agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "e2", tag: "e2-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: four lessons, infer-kind, date, money and contract exercises; lab e2-v1 (fictional customer dump, data contract, quality report)." },
+  ],
+};
+
+A forward-deployed engineer is often handed **a customer data dump**, not a clean warehouse. The files disagree with each other and with the email that came with them. This module is how you **discover the schema that is actually there**, **clean the export to a contract you can both point at**, and **prove it** with a data-quality report and tests.
+
+The lab dump is **entirely fictional**. There is no real personal data and no real customer export. Emails use reserved `.example` domains. Phones use the 555-0100–555-0199 range reserved for fiction. The graded path is local and **$0**: a CRM CSV, a warehouse spreadsheet, invoice PDFs and a mailbox, all parsed with the standard library.
+
+## 1. Schema discovery
+
+The customer's cover note is a first guess, not a contract. In the lab it says the spreadsheet columns are `OrderID, Amount, State` and the CRM has `Name, Email, Phone`. The files say otherwise: the CRM header is typo'd `emial`, the sheet is `Order #, Date, Account, Total, Status, Qty`, and there is a Notes sheet the email never mentioned.
+
+Discovery is a pass over each source that reports, for every column: the inferred type, how many values are missing, examples, and anything odd. "Odd" is the useful part — mixed date formats in one column, a `TOTAL` footer that is not an order, a leftover `N/A` test row. You write those findings down before you write the cleaner, or you will hard-code the first five rows and fail the sixth.
+
+<CodeExercise id="inferKind" />
+
+## 2. PDFs, spreadsheets and email exports
+
+Enterprise dumps rarely arrive as one tidy CSV. The lab ships three other formats, kept simple so you can read them with the standard library (the helpers live in `formats/`):
+
+- A **spreadsheet** (`.xlsx`, two sheets). Dates may be ISO, `11/18/2026`, `11/22/26`, `10 Nov 2026`, `2026.11.16`, or an Excel serial (days since 1899-12-30). Money may be `$42.00`, `USD 27.00`, or `9,50` — a European decimal comma, not 950. The Notes sheet corrects two typo'd totals; believe it, and confirm against the invoice when there is one.
+- **Invoice PDFs** with uncompressed text (`Invoice INV-1001`, `Order ORD-100`, `Amount USD 42.00`). A cover PDF that says it is not an invoice should be skipped. Real vendor PDFs are often compressed or image-only; do not pretend this extractor is a general one.
+- A **mailbox** (`.mbox`). One message cancels an order the spreadsheet still lists as processing. One places an order the sheet never saw. One has the billing phone the CRM left blank, in a signature. "Thanks, nothing to change" is not a new order.
+
+<CodeExercise id="normalizeDate" />
+<CodeExercise id="normalizeMoney" />
+
+## 3. ETL basics
+
+The usual shape is extract, normalize, reconcile, validate, load.
+
+**Normalize** dates to ISO, money to a number of USD, statuses to a small enum (`shipped`, `delivered`, `processing`, `cancelled` — including `Canceled` and `in fulfillment`), phones to `+1-555-010-xxxx`. **Dedupe** customers by email; "Contoso LLC", "CONTOSO" and "Contoso, LLC" with the same address are one customer. **Reconcile** across sources: a Notes correction or an invoice amount wins when the sheet has an extra zero; an email cancellation overrides the sheet status; a new customer and order can arrive only in mail. Drop the footer and the ghost row.
+
+The practice set, after a correct pipeline, is 6 customers, 15 orders and 7 invoices. Using only the CSV will not get you there.
+
+## 4. Data contracts with the customer
+
+A **data contract** is the agreement about the *cleaned* tables, not a description of the messy dump. In the lab it lives in `data/contract.json`: required fields, unique keys, ISO dates, a status enum, reserved-domain emails, fictional 555 phones, and foreign keys from orders and invoices back to customers and orders. A row that fails the contract does not ship — including a title-case `"Shipped"` or a date still written `11/18/2026`.
+
+Write the contract so a new dump (the sealed holdout) can be checked the same way. The quality report should show what you discovered, what you fixed, and whether the contract holds. It must also say the data is fictional.
+
+<CodeExercise id="contractRow" />
+
+## Lab: ingest the dump, meet the contract, write the report
+
+<LabLink id="e2" tag="e2-v1">fde-labs/labs/e2 @ e2-v1</LabLink>. The reference path scores 6/15/7 on practice with a passing contract (the ORD-107 typo becomes 42.00, ORD-108 is cancelled by email, ORD-112 is added from mail). A sealed holdout of 6/10/5 must also pass. The starter trusts the cover note, misses `emial`, and produces no orders.
+
+```bash
+python run.py --target solution     # reference path, $0
+$EDITOR starter/extract.py starter/clean.py starter/validate.py starter/discover.py starter/report.py
+python run.py
+python check.py
+```
