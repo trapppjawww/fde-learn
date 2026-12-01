@@ -1,0 +1,42 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "e3-v1 · fictional Oakmere / Northshore plants only (reserved .example emails, 555-010 phones). Practice: 5 found work orders + WO-1099 not found, write-up complete, change control held. Sealed holdout: 5 found + WO-2099 not found, different XML dialect via the same profile map. Starter: hosted cloud URLs, JSON write-up. Optional agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "e3", tag: "e3-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: three lessons, allowlist, mapped-XML, change-control and generalize-vs-one-off exercises; lab e3-v1 (air-gapped re-deploy of a frozen agent, on-prem model, profile-driven legacy ERP)." },
+  ],
+};
+
+A working assistant is not the same thing as a **shippable** one. The lab starts with an order-status agent that already works against a hosted model and a JSON API. A fictional plant, Oakmere Manufacturing, wants that same agent **inside the plant network**: no internet, an on-prem model, a legacy XML export, and change control that will not let you edit the working package.
+
+The graded path is local and **$0**. Every company, email, phone and work order is fictional — reserved `.example` domains, 555-010 numbers, a `FICTIONAL DATA` notice. There is no real plant and no real personal data.
+
+## 1. VPNs, air-gapped and on-prem deployments
+
+"The customer has a VPN" is not a plan. The plan is a **network allowlist**, a **model that can actually run there**, and a clear answer to "what happens when this box has no path to the public internet."
+
+In the lab the runtime binds an on-prem OpenAI-compatible stub and a legacy ERP on `127.0.0.1`, then installs an air-gap: a call to `api.hosted-llm.example`, `api.inkwell-cloud.example` or `api.openai.com` fails. The allowlist is exact. **`localhost` is not implied by `127.0.0.1`.** Use the loopback URLs the runtime hands you in `endpoints`, not the old hosted names.
+
+On-prem does not have to mean "we trained a model." It often means a small gateway the customer's security team will accept, with the same request shape the frozen client already speaks. Keep `cloud.models.HttpModel`; change only `base_url` and the model name in the profile.
+
+<CodeExercise id="hostAllowed" />
+
+## 2. Legacy stacks and change control
+
+The plant does not have `GET /v1/orders/{id}`. It has a **full XML export**. Status words are `In Shop`, not `in_shop`. Dates might be ISO, or `YYYYMMDD`. A second plant will use different tags. None of that belongs inside `cloud/agent.py`.
+
+Change control is the other half. A CAB, a locked repo, or a "do not touch the vendor package" rule means **the working agent is frozen**. In the lab, `cloud/`, `runtime/` and `data/` are hashed before and after your run. Put the adapter beside the agent — a `LookupClient` that reads `/export` through the profile's field map. Do not fork `cloud/agent.py` for Oakmere.
+
+<CodeExercise id="readMapped" />
+<CodeExercise id="changeAllowed" />
+
+## 3. Avoiding the octopus: generalize your work
+
+The octopus is a working agent with `if site == "oakmere"` branches, a hard-coded `<Order>` parser, and a special case for one work-order id that embarrassed you on the first visit. It will not survive the sealed holdout, which uses `<WO wo_num>` and a `PROMISE_DATE` of `20261220`.
+
+**Put named differences in a profile**: item tag, attribute vs child, status map, date format, model name, allowlist. **Write a new adapter** only when the protocol changes (a file drop instead of HTTP, a different auth scheme). **Refuse** a one-off for a single work order or a fork of the frozen agent. That is slower on day one and cheaper the moment a second plant appears.
+
+The write-up the exam grades is the thing you would send the stakeholder: what the air-gap blocked, where the on-prem model lives, how the legacy export is mapped, what change control froze, what you generalized, and what you refused.
+
+<CodeExercise id="whereItGoes" />

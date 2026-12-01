@@ -1442,5 +1442,93 @@ export const exercises = {
     },
     solutionNote: "The contract is the agreement with the customer about the cleaned tables, not a description of the messy dump. A row that fails it does not ship.",
   },
+  hostAllowed: {
+    title: "Is this host on the plant allowlist?",
+    prompt:
+      "Write hostAllowed(url, allowlist). Parse the URL and return true only when its hostname is in the allowlist, compared exactly. 127.0.0.1 does not imply localhost. An invalid URL is not allowed.",
+    language: "javascript",
+    height: 200,
+    starter:
+      "function hostAllowed(url, allowlist) {\n  return true;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return hostAllowed;`)();
+      return [
+        { name: "loopback IP on a high port is allowed", ok: f("http://127.0.0.1:8765/v1", ["127.0.0.1"]) === true },
+        { name: "api.openai.com is denied", ok: f("https://api.openai.com/v1", ["127.0.0.1"]) === false },
+        { name: "localhost is not implied by 127.0.0.1", ok: f("http://localhost:11434/v1", ["127.0.0.1"]) === false },
+        { name: "a hosted plant-forbidden name is denied", ok: f("https://api.hosted-llm.example/v1", ["127.0.0.1"]) === false },
+        { name: "an invalid URL is denied", ok: f("not a url", ["127.0.0.1"]) === false },
+      ];
+    },
+    solutionNote: "Compare the URL hostname to the allowlist exactly. 127.0.0.1 and localhost are different names; the plant's list has to include the one you actually dial.",
+  },
+  readMapped: {
+    title: "Read one work order through a profile map",
+    prompt:
+      "Write readMapped(xml, spec). spec.item is the element name. spec.fields maps output keys to {attr} or {path} (a child tag). Apply spec.statusMap to the raw status. If fields.eta.date is 'yyyymmdd' and the value is 8 digits, return it as YYYY-MM-DD. Return null when the item is missing.",
+    language: "javascript",
+    height: 280,
+    starter:
+      "function readMapped(xml, spec) {\n  return null;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return readMapped;`)();
+      const oak = '<PlantOrders><Order id="WO-1001"><Customer>Oakmere Manufacturing</Customer><Email>planning@oakmere.example</Email><Status>In Shop</Status><Due>2026-12-18</Due></Order></PlantOrders>';
+      const oakSpec = { item: "Order", fields: { order_id: { attr: "id" }, customer: { path: "Customer" }, email: { path: "Email" }, status: { path: "Status" }, eta: { path: "Due", date: "iso" } }, statusMap: { "In Shop": "in_shop" } };
+      const ns = '<WORK_PACK><WO wo_num="WO-2001" mail="scheduler@northshore.example"><ACCT>Northshore Fabrication LLC</ACCT><STATE>IN_SHOP</STATE><PROMISE_DATE>20261220</PROMISE_DATE></WO></WORK_PACK>';
+      const nsSpec = { item: "WO", fields: { order_id: { attr: "wo_num" }, customer: { path: "ACCT" }, email: { attr: "mail" }, status: { path: "STATE" }, eta: { path: "PROMISE_DATE", date: "yyyymmdd" } }, statusMap: { IN_SHOP: "in_shop" } };
+      const a = f(oak, oakSpec);
+      const b = f(ns, nsSpec);
+      return [
+        { name: "Oakmere tags: id, email, status, ISO date", ok: !!a && a.order_id === "WO-1001" && a.email === "planning@oakmere.example" && a.status === "in_shop" && a.eta === "2026-12-18" },
+        { name: "customer text comes from the mapped path", ok: !!a && a.customer === "Oakmere Manufacturing" },
+        { name: "Northshore tags: attribute email and YYYYMMDD eta", ok: !!b && b.order_id === "WO-2001" && b.email === "scheduler@northshore.example" && b.status === "in_shop" && b.eta === "2026-12-20" },
+        { name: "missing item returns null", ok: f("<Pack></Pack>", oakSpec) === null },
+      ];
+    },
+    solutionNote: "The profile names the item tag, whether a field is an attribute or a child, how to map status words, and whether the date is ISO or YYYYMMDD. The parser should not know a plant's name.",
+  },
+  changeAllowed: {
+    title: "Does change control allow this path?",
+    prompt:
+      "Write changeAllowed(path, manifest). manifest.frozen and manifest.may_modify are lists of path prefixes (a trailing slash means 'this directory'). A path under a frozen prefix is never allowed, even if it is also listed in may_modify. Otherwise allow it when it sits under may_modify.",
+    language: "javascript",
+    height: 220,
+    starter:
+      "function changeAllowed(path, manifest) {\n  return true;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return changeAllowed;`)();
+      const manifest = { may_modify: ["starter/", "solution/", "runs/"], frozen: ["cloud/", "runtime/", "data/"] };
+      return [
+        { name: "starter/deploy.py is allowed", ok: f("starter/deploy.py", manifest) === true },
+        { name: "cloud/agent.py is frozen", ok: f("cloud/agent.py", manifest) === false },
+        { name: "runtime/airgap.py is frozen", ok: f("runtime/airgap.py", manifest) === false },
+        { name: "data/practice/profile.json is frozen", ok: f("data/practice/profile.json", manifest) === false },
+        { name: "a path under a frozen prefix loses even if it also looks writable", ok: f("cloud/models.py", { may_modify: ["cloud/"], frozen: ["cloud/"] }) === false },
+      ];
+    },
+    solutionNote: "Frozen prefixes win. Change control is a path prefix test, not a promise that the working agent can be lightly patched.",
+  },
+  whereItGoes: {
+    title: "Profile, new adapter, or refuse the one-off?",
+    prompt:
+      "Write whereItGoes(kind) and return 'profile', 'new-adapter', or 'refuse-one-off'. Treat field-mapping, status-synonym, date-format and model-base-url as profile; new-protocol and new-auth as new-adapter; one-order-id and if-site-fork as refuse-one-off.",
+    language: "javascript",
+    height: 200,
+    starter:
+      "function whereItGoes(kind) {\n  return 'profile';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return whereItGoes;`)();
+      return [
+        { name: "a field mapping belongs in the profile", ok: f("field-mapping") === "profile" },
+        { name: "a status synonym belongs in the profile", ok: f("status-synonym") === "profile" },
+        { name: "a date format belongs in the profile", ok: f("date-format") === "profile" },
+        { name: "a model base URL belongs in the profile", ok: f("model-base-url") === "profile" },
+        { name: "a new transport protocol needs a new adapter", ok: f("new-protocol") === "new-adapter" },
+        { name: "a special case for one work-order id should be refused", ok: f("one-order-id") === "refuse-one-off" },
+        { name: "an if-site fork should be refused", ok: f("if-site-fork") === "refuse-one-off" },
+      ];
+    },
+    solutionNote: "Put plant differences you can name in a profile. Write a new adapter only when the protocol changes. Do not fork the agent for one work order or one site name — that is the octopus.",
+  },
 } satisfies Record<string, Exercise>;
 

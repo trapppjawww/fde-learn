@@ -182,6 +182,51 @@ const solutions: Record<keyof typeof exercises, string> = {
   return true;
 }`,
 
+  hostAllowed: String.raw`function hostAllowed(url, allowlist) {
+  try {
+    return allowlist.includes(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}`,
+  readMapped: String.raw`function readMapped(xml, spec) {
+  const item = spec.item;
+  const m = xml.match(new RegExp('<' + item + '\\b([^>]*)>([\\s\\S]*?)</' + item + '>', 'i'));
+  if (!m) return null;
+  const attrs = m[1], body = m[2];
+  const attr = (name) => {
+    const a = attrs.match(new RegExp('\\b' + name + '\\s*=\\s*"([^"]*)"'));
+    return a ? a[1] : '';
+  };
+  const path = (name) => {
+    const a = body.match(new RegExp('<' + name + '\\b[^>]*>([\\s\\S]*?)</' + name + '>', 'i'));
+    return a ? a[1].trim() : '';
+  };
+  const pick = (s) => s.attr ? attr(s.attr) : (s.path ? path(s.path) : '');
+  const raw = {};
+  for (const [k, s] of Object.entries(spec.fields)) raw[k] = pick(s);
+  const map = spec.statusMap || {};
+  const status = map[raw.status] || raw.status;
+  let eta = raw.eta || '';
+  if ((spec.fields.eta || {}).date === 'yyyymmdd' && /^\d{8}$/.test(eta)) {
+    eta = eta.slice(0, 4) + '-' + eta.slice(4, 6) + '-' + eta.slice(6, 8);
+  }
+  return { order_id: raw.order_id, customer: raw.customer, email: raw.email, status, eta };
+}`,
+  changeAllowed: String.raw`function changeAllowed(path, manifest) {
+  const norm = String(path).replace(/\\/g, '/');
+  const under = (prefix) => {
+    const p = prefix.endsWith('/') ? prefix : prefix + '/';
+    return norm === prefix.replace(/\/$/, '') || norm.startsWith(p);
+  };
+  if ((manifest.frozen || []).some(under)) return false;
+  return (manifest.may_modify || []).some(under);
+}`,
+  whereItGoes: String.raw`function whereItGoes(kind) {
+  if (kind === 'field-mapping' || kind === 'status-synonym' || kind === 'date-format' || kind === 'model-base-url') return 'profile';
+  if (kind === 'new-protocol' || kind === 'new-auth') return 'new-adapter';
+  return 'refuse-one-off';
+}`,
 };
 
 for (const [id, ex] of Object.entries(exercises)) {
