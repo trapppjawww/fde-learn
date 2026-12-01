@@ -1,0 +1,96 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "lab-0-v1 · Python 3.10/3.12 · gitleaks 8.30.1 · recorded mode",
+  minutes: 30,
+  lab: { id: "lab-0", tag: "lab-0-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: own copy of lab-0, .gitignore/.env.example check, GitHub protections, optional pre-commit scan." },
+  ],
+};
+
+## Why this comes first
+
+Most key leaks are boring: a `.env` file committed by accident, a screenshot, a log. You'll set up three layers before
+any key exists, so a mistake gets caught at the cheapest point:
+
+1. **`.gitignore`** keeps `.env` out of git in the first place.
+2. **A pre-commit secret scan** (gitleaks) stops a commit that contains a key, on your machine.
+3. **GitHub's protections** (secret scanning, push protection, branch rules) catch what reaches GitHub.
+
+## 1. Get your own copy
+
+Pick one. All three give you a repo you own.
+
+- **Template (recommended):** on the `fde-labs` repo page, **Use this template → Create a new repository**.
+- **Fork:** **Fork** on the repo page (you can't fork a repo you already own; use the template instead).
+- **Just one lab, pinned to a version:**
+  ```bash
+  bash scripts/new-from-lab.sh lab-0 ~/code/my-lab-0 lab-0-v1
+  ```
+
+Then open it locally, or in a Codespace / devcontainer (**Code → Codespaces**). The devcontainer installs pinned
+`gitleaks` and `pre-commit` and creates a key-free `.env` for you.
+
+<Callout tone="warn" title="Public or private copy?">
+The design is a **public** copy with no secrets in it: on public repos GitHub runs secret scanning for free, push
+protection is on by default, and branch protection is free. On **GitHub Free**, private personal repos don't get
+secret scanning, and branch protection/rulesets on private repos need a paid plan. While the course is in private
+preview, keep your copy **private** and treat the local pre-commit scan as your main guard.
+</Callout>
+
+## 2. Check what the repo ships
+
+Look at these files in `labs/lab-0`:
+
+- **`.gitignore`** ignores `.env` and every `.env.*`, but keeps `.env.example`.
+- **`.env.example`** lists variable *names* with empty placeholders. Real values go in `.env`, which is never committed.
+- **Config files** (`lab.json`, `pricing.json`) never hold secrets.
+
+<CodeExercise id="gitignore" />
+
+Check the real file the same way git does:
+
+```bash
+git check-ignore -v .env .env.local      # both should print the rule that ignores them
+git check-ignore -v .env.example         # should print nothing (it's kept)
+```
+
+## 3. Turn on GitHub's protections
+
+In your copy on GitHub. Exact labels move around; look under **Settings**.
+
+- **Secret scanning and push protection:** **Settings → Advanced Security** (sometimes *Code security*). Enable both
+  if they're offered. On a public repo they're free. Push protection blocks a `git push` that contains a known key format.
+- **Protect `main`:** **Settings → Rules → Rulesets → New branch ruleset** (or **Settings → Branches**). Target
+  the default branch and turn on **Restrict deletions** and **Block force pushes**. Optional: **Require a pull
+  request before merging** (with 0 approvals you can still merge your own PRs).
+- **Your account:** push protection for users (**Settings → Code security** in your *profile*) blocks pushing
+  supported secrets to any public repo. It's on by default; leave it on.
+
+If an option isn't offered on your plan, that's fine. Record what you *have*.
+
+## 4. Install the local secret scan (optional, recommended)
+
+```bash
+pip install pre-commit && pre-commit install     # uses .pre-commit-config.yaml (gitleaks v8.30.1)
+# or, with gitleaks already on your PATH:
+bash scripts/install-hook.sh
+```
+
+From now on, every `git commit` is scanned before it's created. You'll test it in L.2.
+
+## 5. Record it and check
+
+Open `SETUP_RECORD.md`, fill in the date and tick what's on under **L.1**. It holds no secrets. Then:
+
+```bash
+python run.py        # lab-0 in recorded mode: no key needed
+python check.py      # .gitignore, .env.example, hook and record lines should PASS
+```
+
+<Checklist items={[
+  "I have my own copy of fde-labs (template, fork or new-from-lab.sh)",
+  "check.py passes the .gitignore and .env.example lines",
+  "I turned on the GitHub protections my plan offers and ticked them in SETUP_RECORD.md",
+  "The pre-commit secret scan is installed (or I decided to skip it)",
+]} />

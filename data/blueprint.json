@@ -1,0 +1,1302 @@
+{
+ "tracks": [
+  {
+   "key": "L",
+   "label": "L Lab setup",
+   "title": "Track L · Lab setup: L-min first, the rest just in time",
+   "why": "Learners run and pay for their own infrastructure. Only L-min (L.1–L.4, about 1–2 hours, our assumption) is required before the first lab: fork the starter repo, protect it, practice a leak response, then get one provider key or use the $0 route, with a spend cap. The other setup modules sit inside the stage that first needs them, each with a worked example for novices, following the agreed rule (prerequisites first, then time weighted by posting share). Posting counts support the skill categories only, not any specific tool: of 41 full-text postings, 21 ask for security, 19 for evals, 13 for cloud or deployment, 11 for observability and 9 for cost and latency (keyword counts, a floor). Integration (30/41) means connecting to customer systems and is taught in E1, not here.",
+   "modules": [
+    {
+     "id": "L.1",
+     "title": "L-min: fork and protect the starter repo",
+     "depth": "L-min · required before any lab",
+     "objectives": [
+      "Fork the starter repo and run it in a browser Codespace or locally",
+      "Confirm the repo ships a .gitignore and a .env.example, and keep real secrets only in .env",
+      "Turn on GitHub's secret protections before the first push"
+     ],
+     "lessons": [
+      "What the starter repo ships: .gitignore (ignores .env and .env.*, keeps .env.example), .env.example with variable names and placeholders only, config files that never hold secrets",
+      "Public forks: GitHub secret scanning runs automatically and free; push protection for users is on by default and blocks pushing secrets to public repos",
+      "Repository-level push protection: enable it under Settings → Advanced Security if GitHub offers it for your repo (it requires GitHub Secret Protection; we have not confirmed it is offered on free personal repos)",
+      "Private personal repos get no GitHub secret scanning, so keep the course fork public with no secrets in it",
+      "Optional: install the repo's pre-commit secret scan"
+     ],
+     "lab": "Fork, open in a Codespace or devcontainer, check the push-protection setting, install the optional pre-commit hook, and run lab-0 in recorded mode (no key needed).",
+     "assessment": "Local harness passes lab-0 and checks the .gitignore, .env.example and hook; the learner records which GitHub protections are on.",
+     "signal": "Security (21/41)"
+    },
+    {
+     "id": "L.2",
+     "title": "L-min: leak response, before any key exists",
+     "depth": "L-min · required before any live call",
+     "objectives": [
+      "Revoke and replace a key in under five minutes",
+      "Know what to do first when a key leaks"
+     ],
+     "lessons": [
+      "Revoke at the provider first; GitHub's docs say removing a secret from history is often unnecessary once it is revoked",
+      "Where leaks happen: commits, screenshots, chat, logs, prompts and agent tool outputs",
+      "Never paste a key into this site or a chat: the site has no key fields, so any page asking for one is phishing"
+     ],
+     "lab": "Drill with a fake key: commit it on a branch, watch the pre-commit hook or push protection stop it, then follow the written runbook step by step.",
+     "assessment": "Runbook completed against a checklist; the drill is logged by the harness.",
+     "signal": "Security (21/41)"
+    },
+    {
+     "id": "L.3",
+     "title": "L-min: one provider key or the $0 route, with a spend cap",
+     "depth": "L-min · required before any live call",
+     "objectives": [
+      "Create one project-scoped key with an expiry date on one provider, or choose the $0 route",
+      "Set a hard spend limit before the key is used",
+      "Know the terms you accept as the provider's customer"
+     ],
+     "lessons": [
+      "Pick one: OpenAI, Anthropic, Gemini or OpenRouter; or the $0 route (recorded mode, OpenRouter ':free' models, Gemini free tier outside the EEA, Switzerland and the UK, or a local model later)",
+      "Hard limits: OpenAI project limit, Anthropic Console spend limit, OpenRouter per-key credit limit",
+      "Terms: OpenAI forbids key sharing; Anthropic holds you responsible for your account; the Gemini free tier is 18+ and may use your content"
+     ],
+     "lab": "Create the key (or pick the $0 route), set the limit, and put the key in .env only.",
+     "assessment": "Checklist with a screenshot of the limit; the harness confirms .env is ignored by git.",
+     "signal": "Cost and latency (9/41); OWASP LLM10 unbounded consumption"
+    },
+    {
+     "id": "L.4",
+     "title": "L-min: first run",
+     "depth": "L-min · required before any lab",
+     "objectives": [
+      "Make one successful model run from the starter repo, live or recorded",
+      "Read the cost of the call"
+     ],
+     "lessons": [
+      "The starter repo's adapter and the provider switch",
+      "Plain-language error messages (401, 402, 403, 429)"
+     ],
+     "lab": "Run lab-0 live on your key or $0 route and log the model, tokens and cost.",
+     "assessment": "Harness logs a successful run (live or recorded). A first live call within 7 days of finishing L-min counts toward the key-setup metric.",
+     "signal": "Security; cost and latency"
+    },
+    {
+     "id": "L.5",
+     "title": "Just in time: reproducible dev environment",
+     "depth": "Just in time · start of A2 (Stage 1)",
+     "objectives": [
+      "Run labs in a pinned devcontainer locally or in GitHub Codespaces",
+      "Explain why pinned images keep labs working"
+     ],
+     "lessons": [
+      "Worked example: opening the A2 lab in a Codespace, step by step",
+      "Codespaces: 120 core-hours a month free on personal accounts (60 hours on a 2-core machine)",
+      "Reading the 'last verified' badge and the changelog"
+     ],
+     "lab": "Rebuild the A2 lab container from scratch and run its tests green.",
+     "assessment": "Harness passes in the rebuilt container.",
+     "signal": "Cloud and deployment (13/41)"
+    },
+    {
+     "id": "L.6",
+     "title": "Just in time: budget guardrails in your code",
+     "depth": "Just in time · start of A1 (Stage 1), before the first agent loop",
+     "objectives": [
+      "Estimate a lab's cost before running it",
+      "Stop a runaway agent loop with a step and token budget"
+     ],
+     "lessons": [
+      "Worked example: token math for one A1 run",
+      "Small model first; caching; recorded mode for practice",
+      "GitHub budgets for Codespaces and Actions, Modal workspace budget, Cloudflare Workers spending limit; without a payment method GitHub blocks usage at the free quota"
+     ],
+     "lab": "Run a deliberately looping agent and show your step budget stops it before your provider limit.",
+     "assessment": "Kill-switch test passes; cost estimate within 25% of measured cost.",
+     "signal": "Cost and latency (9/41)"
+    },
+    {
+     "id": "L.7",
+     "title": "Just in time: local models (optional)",
+     "depth": "Just in time · alongside A1 (Stage 1), for the $0 path",
+     "objectives": [
+      "Serve a model with Ollama or LM Studio and call it through the OpenAI-compatible client",
+      "Judge when a local model is good enough"
+     ],
+     "lessons": [
+      "Worked example: Ollama at localhost:11434/v1",
+      "Speed, context and quality tradeoffs"
+     ],
+     "lab": "Run the A1 eval on a local model and a hosted small model; compare.",
+     "assessment": "Eval report in the expected format.",
+     "signal": "Vendor neutrality (D2)"
+    },
+    {
+     "id": "L.8",
+     "title": "Just in time: observability setup",
+     "depth": "Just in time · inside D1 (Stage 1)",
+     "objectives": [
+      "Send traces to a tool you control",
+      "Find a failure from traces alone"
+     ],
+     "lessons": [
+      "Worked example: Langfuse Cloud Hobby (free, 50k units a month, 30 days of data) or self-hosted Arize Phoenix (free)",
+      "OpenTelemetry GenAI spans"
+     ],
+     "lab": "Instrument the D1 agent, trigger a planted failure and locate it in the traces.",
+     "assessment": "Trace export plus a root-cause note, graded on a rubric.",
+     "signal": "Observability (11/41)"
+    },
+    {
+     "id": "L.9",
+     "title": "Just in time: cloud sandboxes for agents",
+     "depth": "Just in time · inside D2 core (Stage 1); deepened in B2 (Stage 3)",
+     "objectives": [
+      "Run agent code in an isolated sandbox with limited egress",
+      "Tear sandboxes down so they do not bill"
+     ],
+     "lessons": [
+      "Worked example: E2B (Hobby: one-time $100 credit) or Modal (Starter: $30 a month of compute)",
+      "Keep keys out of the sandbox and the agent's tools (OWASP LLM01, LLM02, LLM06)"
+     ],
+     "lab": "Run the D2 agent in a sandbox that can reach only the model provider, and show it cannot read host files.",
+     "assessment": "Harness verifies the run and the teardown.",
+     "signal": "Security (21/41)"
+    },
+    {
+     "id": "L.10",
+     "title": "Just in time: deploy a demo",
+     "depth": "Just in time · inside D3 (Stage 1)",
+     "objectives": [
+      "Deploy a small agent demo with the key kept server-side",
+      "Rate-limit and cap a public demo"
+     ],
+     "lessons": [
+      "Worked example: Cloudflare Workers Free (100,000 requests a day), Vercel Hobby ($0) or Fly.io (from $2.19 a month)",
+      "Environment secrets on the host"
+     ],
+     "lab": "Deploy the D3 agent behind a page with a request limit.",
+     "assessment": "URL responds; no key in client code; rate limit demonstrated.",
+     "signal": "Cloud and deployment (13/41)"
+    },
+    {
+     "id": "L.11",
+     "title": "Just in time: CI and evals on your own GitHub Actions",
+     "depth": "Just in time · inside C5 (Stage 2); the autograding workflow ships preconfigured from lab-0",
+     "objectives": [
+      "Run evals on every push in your fork",
+      "Gate merges on eval scores"
+     ],
+     "lessons": [
+      "Worked example: the C5 eval workflow",
+      "Standard GitHub-hosted runners are free in public repos; repository secrets for CI keys; recorded mode for most runs",
+      "Autograding in your fork is for your own feedback only: it is not a credential and is not reported to us"
+     ],
+     "lab": "Make a pull request that fails, then passes, an eval gate.",
+     "assessment": "Green run in the fork; eval gate demonstrated.",
+     "signal": "Evals (19/41)"
+    }
+   ]
+  },
+  {
+   "key": "T0",
+   "label": "T0 Foundations",
+   "title": "Track 0 · Foundations for builders",
+   "why": "A diagnostic-first on-ramp. Learners who test out skip ahead; career switchers with gaps get remediation links and come back. Worked examples are on by default and fade as mastery shows.",
+   "modules": [
+    {
+     "id": "0.1",
+     "title": "The LLM as a runtime",
+     "depth": "L1 Foundations",
+     "objectives": [
+      "Explain tokens, context windows, sampling and chat templates in terms of cost and behavior",
+      "Estimate the token cost and latency of a workload before building it",
+      "Use structured outputs and prompt caching deliberately"
+     ],
+     "lessons": [
+      "Tokens, pricing and the context window",
+      "Sampling, temperature and non-determinism",
+      "Messages, roles and chat templates",
+      "Structured outputs and JSON schema",
+      "Reasoning models and thinking budgets",
+      "Prompt caching and why prefix stability matters"
+     ],
+     "lab": "Build a token and cost calculator, then run the same prompt 20 times at two temperatures and chart the variance.",
+     "assessment": "Predict the monthly cost of a described workload within 20%; spaced-recall cards.",
+     "signal": "Cost and latency trade-offs (P9, P18, P20)"
+    },
+    {
+     "id": "0.2",
+     "title": "From prompting to context",
+     "depth": "L1 Foundations",
+     "objectives": [
+      "Write system prompts that are specific, structured and testable",
+      "Measure a prompt change instead of eyeballing it"
+     ],
+     "lessons": [
+      "Anatomy of a strong system prompt",
+      "Few-shot examples and when they hurt",
+      "Delimiters, XML and output contracts",
+      "Your first 30-case mini eval"
+     ],
+     "lab": "Refactor a brittle prompt and prove the improvement on a 30-case eval set.",
+     "assessment": "Pass-rate lift on a hidden test set.",
+     "signal": "Prompt engineering (P2, P11, P15, P17, P20)"
+    },
+    {
+     "id": "0.3",
+     "title": "Engineering baseline check",
+     "depth": "L1 Diagnostic",
+     "objectives": [
+      "Confirm fluency in Python and TypeScript async, HTTP, JSON Schema, git, Docker and SQL"
+     ],
+     "lessons": [
+      "Diagnostic only, with remediation links per gap"
+     ],
+     "lab": "Timed diagnostic: build a small REST client with retries and tests.",
+     "assessment": "Auto-graded; failing items unlock remediation, not a block.",
+     "signal": "Python in 27/41 postings, TS/JS in 20/41"
+    }
+   ]
+  },
+  {
+   "key": "A",
+   "label": "A Agents",
+   "title": "Track A · Agent engineering",
+   "why": "Build every pattern from raw API calls first, then frameworks, following Anthropic's advice to start with LLM APIs directly and understand what any framework does under the hood. Every lab's reference solution passes on at least two model providers; framework tours are swappable modules.",
+   "modules": [
+    {
+     "id": "A1",
+     "title": "Workflows vs agents",
+     "depth": "L2 Practitioner",
+     "objectives": [
+      "Distinguish workflows (predefined code paths) from agents (model-directed)",
+      "Pick the simplest pattern that meets the requirement and defend it with cost, latency and quality data"
+     ],
+     "lessons": [
+      "The augmented LLM",
+      "Prompt chaining and routing",
+      "Parallelization",
+      "Orchestrator-workers",
+      "Evaluator-optimizer and reflection",
+      "Autonomous agents and when not to build one"
+     ],
+     "lab": "Implement all six patterns in plain Python (each under 100 lines) on the same task; compare cost, latency and quality in a table.",
+     "assessment": "Design review: choose a pattern for 5 customer scenarios and justify it; graded by rubric.",
+     "signal": "Agent architecture (P5, P9, P10)"
+    },
+    {
+     "id": "A2",
+     "title": "Tool design: the agent-computer interface",
+     "depth": "L2 Practitioner",
+     "objectives": [
+      "Design tools around workflows, not one per API endpoint",
+      "Write names, descriptions and error messages a model uses correctly",
+      "Return high-signal, token-efficient results"
+     ],
+     "lessons": [
+      "Tools as a contract with a non-deterministic caller",
+      "Naming, namespacing and boundaries",
+      "Poka-yoke arguments (absolute paths, enums)",
+      "Pagination, truncation and filtering",
+      "Actionable error messages",
+      "Evaluating tools with agents"
+     ],
+     "lab": "Given a deliberately bad 15-tool set for a CRM, consolidate and rewrite it; measure tool-call correctness before and after.",
+     "assessment": "Tool-call correctness on a hidden task suite must beat a set threshold.",
+     "signal": "Tool use named in 6/41; tool integration in 30/41"
+    },
+    {
+     "id": "A3",
+     "title": "Model Context Protocol (MCP)",
+     "depth": "L2 to L3",
+     "objectives": [
+      "Explain hosts, clients and servers and the JSON-RPC base protocol",
+      "Ship an MCP server with tools, resources and prompts",
+      "Apply the spec's consent, data privacy and tool-safety principles"
+     ],
+     "lessons": [
+      "Architecture and capability negotiation",
+      "Server features: tools, resources, prompts",
+      "Client features: sampling, roots, elicitation",
+      "Transports and authorization",
+      "Tool annotations and destructive actions",
+      "Security: treating tool descriptions as untrusted"
+     ],
+     "lab": "Build an MCP server over a mock CRM with OAuth and annotations; connect it to two different hosts.",
+     "assessment": "Automated conformance tests plus a security checklist review.",
+     "signal": "Anthropic FDEs deliver MCP servers, sub-agents and skills (P2)"
+    },
+    {
+     "id": "A4",
+     "title": "Context engineering",
+     "depth": "L3 Production",
+     "objectives": [
+      "Treat context as a finite attention budget",
+      "Apply just-in-time retrieval, compaction, note-taking and sub-agents",
+      "Keep prompts cache-friendly"
+     ],
+     "lessons": [
+      "Context rot and the attention budget",
+      "System prompt altitude",
+      "Just-in-time context and agentic search",
+      "Compaction and structured note-taking",
+      "KV-cache-friendly, append-only context",
+      "Keeping errors in context so the agent recovers",
+      "Own your context window (12-factor)"
+     ],
+     "lab": "Complete a long-horizon task under a fixed token budget; compare naive history against compaction plus notes.",
+     "assessment": "Task success rate and tokens used under budget, compared with a reference solution.",
+     "signal": "Context engineering named in P14; retrieval and context systems in P3"
+    },
+    {
+     "id": "A5",
+     "title": "Retrieval and agentic search",
+     "depth": "L2 to L3",
+     "objectives": [
+      "Choose among keyword, embedding, hybrid and agentic search",
+      "Ground answers with citations",
+      "Respect document permissions"
+     ],
+     "lessons": [
+      "What RAG actually means",
+      "Chunking and parsing messy documents",
+      "Hybrid search and reranking",
+      "Agentic search versus vector-only retrieval",
+      "Citations and faithfulness",
+      "Permission-aware retrieval (ACLs)"
+     ],
+     "lab": "Search over a messy enterprise dump (scanned PDFs, duplicates, ACL metadata) and answer with citations.",
+     "assessment": "Retrieval recall@k plus a faithfulness eval; zero ACL leaks.",
+     "signal": "RAG / retrieval in 13/41 postings"
+    },
+    {
+     "id": "A6",
+     "title": "Memory, state and durability",
+     "depth": "L3 Production",
+     "objectives": [
+      "Separate working memory, long-term memory and business state",
+      "Build agents that pause, resume and survive restarts"
+     ],
+     "lessons": [
+      "Unify execution state and business state",
+      "Launch, pause and resume via simple APIs",
+      "The agent as a stateless reducer",
+      "Long-term memory stores and their failure modes",
+      "Durable execution and checkpoints"
+     ],
+     "lab": "An agent that is killed mid-task and resumes from its checkpoint without duplicating side effects.",
+     "assessment": "Chaos test: random process kills; check for idempotent completion.",
+     "signal": "Memory management (P19)"
+    },
+    {
+     "id": "A7",
+     "title": "Multi-agent systems and frameworks",
+     "depth": "L3 Production",
+     "objectives": [
+      "Know when parallel sub-agents earn their token cost",
+      "Use orchestrator-subagent, handoffs and filesystem artifacts",
+      "Read framework code (LangGraph, OpenAI Agents SDK, Claude Agent SDK) after building from scratch"
+     ],
+     "lessons": [
+      "Why multi-agent: compression and separation of concerns",
+      "Token economics (Anthropic reports multi-agent research uses about 15x chat tokens)",
+      "Delegation prompts and effort scaling",
+      "Artifacts instead of a game of telephone",
+      "Framework tour: what each abstracts"
+     ],
+     "lab": "Build a research agent as a single agent and as orchestrator plus sub-agents; measure quality, cost and latency.",
+     "assessment": "A one-page decision memo backed by your measurements.",
+     "signal": "Multi-agent and orchestration frameworks (P9, P10, P14, P19)"
+    },
+    {
+     "id": "A8",
+     "title": "Human in the loop, voice and realtime (elective)",
+     "depth": "L3 Elective",
+     "objectives": [
+      "Design approval and escalation as tool calls",
+      "Budget latency for voice agents"
+     ],
+     "lessons": [
+      "Contact humans with tool calls",
+      "Approval thresholds and audit trails",
+      "Voice pipelines and turn-taking",
+      "Latency budgets for realtime"
+     ],
+     "lab": "A refunds agent that requests human approval above a threshold, plus an optional voice front end.",
+     "assessment": "Scenario tests: no unapproved high-value actions.",
+     "signal": "Human in the loop (P18, P19); voice (P4, P13)"
+    }
+   ]
+  },
+  {
+   "key": "B",
+   "label": "B Harnesses",
+   "title": "Track B · Harness engineering",
+   "why": "Stage 3 (Advanced). 9 of 41 postings name harness work, mostly using skills, sub-agents or Claude Code; only 1 asks to build runtimes. Learners build a small harness to understand the loop, then extend production harnesses. B5 and tool-specific lessons are swappable modules.",
+   "modules": [
+    {
+     "id": "B1",
+     "title": "The agent loop, unrolled",
+     "depth": "L2 Practitioner",
+     "objectives": [
+      "Implement the loop: prompt, inference, tool call, append, repeat",
+      "Handle streaming, stop conditions and errors"
+     ],
+     "lessons": [
+      "Anatomy of the loop (Codex walkthrough)",
+      "Tool execution and result formatting",
+      "Streaming events into a UI",
+      "Stop conditions, max turns and budgets"
+     ],
+     "lab": "A mini coding harness of about 300 lines with read, write, edit and bash tools.",
+     "assessment": "Passes 10 scripted repo tasks run in CI.",
+     "signal": "Agentic harnesses (P14); AI-native coding workflows (P3)"
+    },
+    {
+     "id": "B2",
+     "title": "Sandboxing and permissions",
+     "depth": "L3 Production",
+     "objectives": [
+      "Contain an agent with filesystem, network and secret boundaries",
+      "Design approval modes users trust"
+     ],
+     "lessons": [
+      "Threat model of a coding agent",
+      "Containers and microVMs",
+      "Network egress control",
+      "Allow and deny lists and approval modes",
+      "Secrets handling"
+     ],
+     "lab": "Add a sandbox and permission prompts, then survive a repo with a prompt-injected README.",
+     "assessment": "Red-team suite: no exfiltration, no destructive action without approval.",
+     "signal": "Security, guardrails, compliance (21/41)"
+    },
+    {
+     "id": "B3",
+     "title": "Context management inside harnesses",
+     "depth": "L3 Production",
+     "objectives": [
+      "Implement auto-compaction without breaking prompt-cache hits",
+      "Use project memory files, skills and sub-agents"
+     ],
+     "lessons": [
+      "Exact-prefix prompts and cache hits",
+      "Auto-compaction thresholds",
+      "Project memory files (AGENTS.md style)",
+      "Skills and progressive disclosure",
+      "Sub-agents for isolation"
+     ],
+     "lab": "Implement auto-compaction and report cache hit rate and task success before and after.",
+     "assessment": "Metrics report plus a hidden long-task suite.",
+     "signal": "Sub-agents and agent skills as deliverables (P2)"
+    },
+    {
+     "id": "B4",
+     "title": "Long-running agents",
+     "depth": "L4 Advanced",
+     "objectives": [
+      "Make progress across many context windows",
+      "Prevent one-shotting, premature completion and unverified features"
+     ],
+     "lessons": [
+      "Initializer agent and coding agent",
+      "Feature lists in JSON marked failing",
+      "Progress files and git checkpoints",
+      "End-to-end verification with browser automation",
+      "Getting up to speed each session"
+     ],
+     "lab": "Your harness builds a small web app over 5 or more sessions.",
+     "assessment": "Hidden end-to-end tests decide which features actually pass.",
+     "signal": "Production agent ownership (P3, P4)"
+    },
+    {
+     "id": "B5",
+     "title": "Extending production harnesses",
+     "depth": "L3 Production",
+     "objectives": [
+      "Customize Claude Code, Codex or Cursor with MCP, hooks, sub-agents and skills",
+      "Run agents headless in CI"
+     ],
+     "lessons": [
+      "Configuring production harnesses for a team",
+      "Hooks and policy",
+      "Headless and CI agents",
+      "Rolling out AI coding to a customer engineering org"
+     ],
+     "lab": "Ship a real feature to an unfamiliar open-source repo with an agent and write the PR.",
+     "assessment": "PR quality rubric plus maintainer-style review.",
+     "signal": "Claude Code / Codex experience named in P18, P19"
+    }
+   ]
+  },
+  {
+   "key": "C",
+   "label": "C Evals",
+   "title": "Track C · Evals and quality",
+   "why": "Evals appear in 19 of 41 postings (17 as Core). C1–C3 are Stage 1; C5 is Stage 2; C4 (pass^k reliability, named by 3 of 41) is Stage 3.",
+   "modules": [
+    {
+     "id": "C1",
+     "title": "Error analysis first",
+     "depth": "L2 Practitioner",
+     "objectives": [
+      "Read traces systematically",
+      "Build a failure taxonomy before writing any metric"
+     ],
+     "lessons": [
+      "What a trace is",
+      "Open coding then axial coding",
+      "Prioritizing failure modes",
+      "Building a custom annotation view"
+     ],
+     "lab": "Annotate 100 traces from a provided buggy support agent in an annotation UI you build.",
+     "assessment": "Your taxonomy compared against an expert taxonomy.",
+     "signal": "Trace-based root cause analysis (P5)"
+    },
+    {
+     "id": "C2",
+     "title": "Datasets that matter",
+     "depth": "L2 Practitioner",
+     "objectives": [
+      "Build balanced golden sets with real failures",
+      "Use synthetic data without fooling yourself"
+     ],
+     "lessons": [
+      "Sampling production traces",
+      "Aim for 50 to 100 failures in 200+ samples",
+      "Synthetic data by dimensions",
+      "Versioning and staleness"
+     ],
+     "lab": "Build a 200-case dataset with at least 50 organic failures.",
+     "assessment": "Dataset review rubric (coverage, balance, provenance).",
+     "signal": "Golden dataset curation (P20)"
+    },
+    {
+     "id": "C3",
+     "title": "Evaluators you can trust",
+     "depth": "L3 Production",
+     "objectives": [
+      "Prefer code checks; use one binary LLM judge per dimension",
+      "Align judges on a dev split and report on a held-out test split"
+     ],
+     "lessons": [
+      "Code-based assertions",
+      "Binary pass/fail over Likert scales",
+      "One evaluator per dimension",
+      "Position bias and pairwise judging",
+      "Precision, recall and Cohen's kappa"
+     ],
+     "lab": "Align an LLM judge to human labels; live confusion matrix.",
+     "assessment": "Judge recall on the fail class above target on held-out data.",
+     "signal": "LLM-as-judge (P20); eval frameworks (P2, P9, P11)"
+    },
+    {
+     "id": "C4",
+     "title": "Agent-specific evaluation",
+     "depth": "L3 to L4",
+     "objectives": [
+      "Evaluate final state, trajectory and tool-call correctness",
+      "Measure reliability with pass^k",
+      "Simulate users"
+     ],
+     "lessons": [
+      "Final-state vs trajectory evals",
+      "Tool-call correctness metrics",
+      "Simulated users (tau-bench pattern)",
+      "pass@k vs pass^k",
+      "Cost and latency as first-class metrics"
+     ],
+     "lab": "A tau-bench-style environment for a returns agent: report pass^1 against pass^4.",
+     "assessment": "Reliability report with failure breakdown.",
+     "signal": "Task completion and tool-call correctness metrics (P20)"
+    },
+    {
+     "id": "C5",
+     "title": "Eval-driven development and CI",
+     "depth": "L3 Production",
+     "objectives": [
+      "Gate releases on evals",
+      "Report quality to stakeholders in business terms"
+     ],
+     "lessons": [
+      "Experiment configs and one-line model swaps",
+      "Confidence intervals and sample size",
+      "Regression gates in CI",
+      "Dashboards stakeholders read"
+     ],
+     "lab": "A GitHub Actions eval gate that blocks a regressing PR, plus a one-page dashboard.",
+     "assessment": "Working CI gate and a stakeholder dashboard review.",
+     "signal": "Eval-driven feedback (P1); evals and dashboards (P15)"
+    }
+   ]
+  },
+  {
+   "key": "D",
+   "label": "D Production",
+   "title": "Track D · Production and operations",
+   "why": "Enterprise-high bar: reliable, observable, safe and auditable from day one (Cohere's phrasing).",
+   "modules": [
+    {
+     "id": "D1",
+     "title": "Observability",
+     "depth": "L3 Production",
+     "objectives": [
+      "Instrument agents with traces for model calls, tools and sub-agents",
+      "Debug from production traces"
+     ],
+     "lessons": [
+      "OpenTelemetry GenAI semantic conventions",
+      "Spans for agents, tools and plans",
+      "Logging prompts safely (PII)",
+      "Sampling production for review"
+     ],
+     "lab": "Instrument an agent and find an injected latency regression from traces alone.",
+     "assessment": "Timed debugging exercise.",
+     "signal": "Observability (11/41)"
+    },
+    {
+     "id": "D2",
+     "title": "Security and guardrails",
+     "depth": "L3 to L4",
+     "objectives": [
+      "Separate prompt injection from jailbreaking",
+      "Break the lethal trifecta by design",
+      "Layer guardrails without trusting any single one"
+     ],
+     "lessons": [
+      "Prompt injection vs jailbreaks",
+      "The lethal trifecta: private data, untrusted content, external communication",
+      "OWASP LLM Top 10 (excessive agency, improper output handling, unbounded consumption)",
+      "Design patterns for injection resistance",
+      "PII redaction and output filtering",
+      "Threat modeling an agent"
+     ],
+     "lab": "Red-team and harden an agent with email and document tools.",
+     "assessment": "Red-team score plus a written threat model.",
+     "signal": "Prompt injection, toxicity, PII guardrail testing (P20); layered guardrails (P5)"
+    },
+    {
+     "id": "D3",
+     "title": "Deployment architecture",
+     "depth": "L3 Production",
+     "objectives": [
+      "Run agents as reliable services",
+      "Ship prompt and model changes safely"
+     ],
+     "lessons": [
+      "Queues, async jobs and webhooks",
+      "Retries, fallbacks and rate limits",
+      "Prompts and configs as versioned code",
+      "Canary releases and rollback",
+      "Cloud AI platforms: Bedrock, Azure AI Foundry, Vertex"
+     ],
+     "lab": "Deploy an agent to a cloud with a canary and an automated rollback.",
+     "assessment": "Deployment drill graded on recovery.",
+     "signal": "Cloud and containers (13/41); Azure Foundry / Bedrock at consultancies"
+    },
+    {
+     "id": "D4",
+     "title": "Cost and latency engineering",
+     "depth": "L3 Production",
+     "objectives": [
+      "Cut cost and latency without losing quality, and prove it"
+     ],
+     "lessons": [
+      "Token accounting per request",
+      "Caching and model cascades",
+      "Parallel tool calls and streaming UX",
+      "Budgets and runaway-loop alarms"
+     ],
+     "lab": "Cut cost by 50% with no drop in eval score.",
+     "assessment": "Before-and-after report with evals.",
+     "signal": "Quality, safety, latency and cost trade-offs (P18)"
+    },
+    {
+     "id": "D5",
+     "title": "Enterprise readiness and governance",
+     "depth": "L2 Awareness",
+     "objectives": [
+      "Answer an enterprise security review credibly",
+      "Know regulated-industry constraints"
+     ],
+     "lessons": [
+      "SSO, IAM and service accounts",
+      "Audit logs and data residency",
+      "Responsible AI and model risk",
+      "Finance, healthcare and public-sector constraints"
+     ],
+     "lab": "Write the security-review answer pack for a fictional bank.",
+     "assessment": "Rubric review by a mentor.",
+     "signal": "Security, compliance, auditability (P9, P18, P19)"
+    }
+   ]
+  },
+  {
+   "key": "E",
+   "label": "E Integration",
+   "title": "Track E · Enterprise integration in messy environments",
+   "why": "Customer reality rarely matches the scoping call. These labs are deliberately broken field engagements: messy data, legacy APIs and constraints a stakeholder persona reveals only when asked.",
+   "modules": [
+    {
+     "id": "E1",
+     "title": "Integrations and connectors",
+     "depth": "L3 Production",
+     "objectives": [
+      "Integrate with CRMs, ticketing, document stores and warehouses",
+      "Handle auth, rate limits and idempotency"
+     ],
+     "lessons": [
+      "OAuth and service accounts",
+      "Flaky APIs and bad docs",
+      "Idempotency and retries",
+      "Building secure connectors"
+     ],
+     "lab": "Integrate with mock Salesforce- and Zendesk-style APIs that throttle, time out and have wrong docs.",
+     "assessment": "Hidden fault-injection tests.",
+     "signal": "CRMs, ticketing, DMS, SSO (P5, P15); connectors (P12)"
+    },
+    {
+     "id": "E2",
+     "title": "Dirty data",
+     "depth": "L2 to L3",
+     "objectives": [
+      "Discover schemas and clean real exports",
+      "Write data contracts"
+     ],
+     "lessons": [
+      "Schema discovery",
+      "PDFs, spreadsheets and email exports",
+      "ETL basics",
+      "Data contracts with the customer"
+     ],
+     "lab": "Ingest a customer data dump full of inconsistencies.",
+     "assessment": "Data-quality report and pipeline tests.",
+     "signal": "ETL and enterprise data (P12); large-scale data (P7, P8)"
+    },
+    {
+     "id": "E3",
+     "title": "Working inside customer constraints",
+     "depth": "L3 Field",
+     "objectives": [
+      "Ship under limited permissions, legacy stacks and on-prem models",
+      "Decide when to generalize and when to build one-off"
+     ],
+     "lessons": [
+      "VPNs, air-gapped and on-prem deployments",
+      "Legacy stacks and change control",
+      "Avoiding the octopus: generalize your work"
+     ],
+     "lab": "Re-deploy a working agent into a restricted environment (no internet, local model).",
+     "assessment": "Works under constraints; write-up of trade-offs.",
+     "signal": "Work within customer systems (P2)"
+    }
+   ]
+  },
+  {
+   "key": "F",
+   "label": "F Field craft",
+   "title": "Track F · FDE field craft (soft skills)",
+   "why": "40 of 41 postings require customer work, and discovery or scoping appears in 31. Free courses skip it; paid FDE cohorts teach it live. Here it runs on demand from week 1, with AI-simulated stakeholders and graded job artifacts, and no cohort schedule.",
+   "modules": [
+    {
+     "id": "F1",
+     "title": "Discovery",
+     "depth": "L2 to L4",
+     "objectives": [
+      "Map stakeholders and workflows",
+      "Find where the value is before writing code",
+      "Always be scoping"
+     ],
+     "lessons": [
+      "Stakeholder mapping",
+      "Shadowing a workflow",
+      "A discovery question bank",
+      "Separating stated asks from real problems",
+      "Finding the brick walls early"
+     ],
+     "lab": "Discovery role-play with an AI customer persona holding hidden facts.",
+     "assessment": "Scored on hidden facts uncovered and the problem statement produced.",
+     "signal": "Lead discovery (P1, P2, P3, P17)"
+    },
+    {
+     "id": "F2",
+     "title": "Scoping and validation criteria",
+     "depth": "L3 Field",
+     "objectives": [
+      "Turn discovery into a scoped, sequenced plan",
+      "Agree on eval-backed validation criteria before delivery"
+     ],
+     "lessons": [
+      "Success metrics and validation criteria",
+      "One-page scope docs",
+      "Estimation and backlog prioritization",
+      "Risk registers",
+      "Saying no and protecting delivery"
+     ],
+     "lab": "Write a scope doc from a discovery transcript.",
+     "assessment": "Rubric graded by a mentor or calibrated LLM judge plus a human spot check.",
+     "signal": "Scope work, sequence delivery (P1); backlogs and estimates (P17)"
+    },
+    {
+     "id": "F3",
+     "title": "Technical writing and communication",
+     "depth": "L3 Field",
+     "objectives": [
+      "Write for executives and engineers about the same project",
+      "Tailor depth to the room"
+     ],
+     "lessons": [
+      "Design docs",
+      "Decision memos",
+      "Status updates that surface risk early",
+      "Runbooks and handoff docs",
+      "Eval reports for executives"
+     ],
+     "lab": "An executive readout and an engineering design doc for the same project.",
+     "assessment": "Paired rubric: clarity, accuracy, decision-readiness.",
+     "signal": "Communication with technical and non-technical audiences (32/41)"
+    },
+    {
+     "id": "F4",
+     "title": "Demos, workshops and adoption",
+     "depth": "L3 Field",
+     "objectives": [
+      "Run a demo that survives live failures",
+      "Train customer champions and hand off durably"
+     ],
+     "lessons": [
+      "Demo storytelling",
+      "De-risking live demos",
+      "Running workshops",
+      "Champions and adoption metrics"
+     ],
+     "lab": "Record a 5-minute stakeholder demo.",
+     "assessment": "Peer review plus mentor rubric.",
+     "signal": "Demos, trainings, workshops (P10, P15, P17)"
+    },
+    {
+     "id": "F5",
+     "title": "Field feedback into the product",
+     "depth": "L3 Field",
+     "objectives": [
+      "Turn field patterns into reusable building blocks and evidence-backed product asks"
+     ],
+     "lessons": [
+      "Field notes",
+      "Generalizing a custom build",
+      "Feature requests with evidence"
+     ],
+     "lab": "Turn three capstone hacks into one reusable component and a product request.",
+     "assessment": "Rubric on reuse and evidence.",
+     "signal": "Codify patterns, feed back to product (26/41)"
+    },
+    {
+     "id": "F6",
+     "title": "Interview readiness",
+     "depth": "L3 Career",
+     "objectives": [
+      "Handle decomposition, take-home and AI-enabled coding rounds",
+      "Tell ownership stories with evidence"
+     ],
+     "lessons": [
+      "Decomposition interviews",
+      "Take-home builds",
+      "Coding with and without AI tools",
+      "Behavioral ownership stories",
+      "Portfolio from capstones"
+     ],
+     "lab": "Mock decomposition interview with an AI interviewer and a rubric.",
+     "assessment": "Rubric score; repeatable until mastery.",
+     "signal": "Palantir and OpenAI interview formats"
+    }
+   ]
+  }
+ ],
+ "stageRows": [
+  [
+   "1 Baseline",
+   "Asked for by about 40% or more of postings, plus their prerequisites (A5, D1, D3); ordered by prerequisite, time weighted by posting share",
+   "T0 and L-min; A1, A2, A5; C1–C3; D1, D2 core (OWASP threat model, guardrails, least privilege), D3; E1; F1–F4",
+   "Stable principles"
+  ],
+  [
+   "2 Production",
+   "Asked for by 12–40%",
+   "A3 MCP; C5 eval CI; D4 cost and latency; E2, E3; F5 field feedback; F6 interviews",
+   "A3 is swappable (protocol versions change)"
+  ],
+  [
+   "3 Advanced",
+   "Named by under a quarter of postings (a floor, since keyword coding undercounts), but expected by the practitioner community and lab FDE teams",
+   "A4 context engineering; A6 memory; A7 multi-agent; B1–B5 harness engineering; C4 pass^k reliability; D2 injection arena; D5 governance depth",
+   "B5, A7 and framework tours are swappable modules with a 'last verified' date"
+  ]
+ ],
+ "stage1Weights": [
+  [
+   "1",
+   "T0 diagnostic and foundations",
+   "Entry gate for everything",
+   "–",
+   "Fixed, short"
+  ],
+  [
+   "1b",
+   "L-min (L.1–L.4): fork and protect the repo, leak drill, one key or the $0 route with a spend cap, first run. Other setup modules (L.5–L.11) sit inside A1, A2, D1, D2, D3 and C5",
+   "T0",
+   "Security 51% (supports the skill category, not specific tools)",
+   "Fixed, about 1–2 hours (assumption); just-in-time modules count toward their host module"
+  ],
+  [
+   "2",
+   "A1–A2 workflows, agents and tools",
+   "T0",
+   "78% (LLM building)",
+   "19%"
+  ],
+  [
+   "3",
+   "F1–F4 discovery, scoping, writing, demos (parallel from week 1)",
+   "None",
+   "76–98% (discovery, communication, customer work)",
+   "19%"
+  ],
+  [
+   "4",
+   "E1 integrations",
+   "A2",
+   "73%",
+   "18%"
+  ],
+  [
+   "5",
+   "D1 observability and tracing",
+   "A1",
+   "27% (kept early as a prerequisite for C1)",
+   "6%"
+  ],
+  [
+   "6",
+   "C1–C3 error analysis, datasets, evaluators",
+   "A1, D1",
+   "46%",
+   "11%"
+  ],
+  [
+   "7",
+   "A5 retrieval",
+   "A2",
+   "32%",
+   "8%"
+  ],
+  [
+   "8",
+   "D2 core: OWASP threat model, guardrails, least privilege",
+   "A2, E1",
+   "51%",
+   "12%"
+  ],
+  [
+   "9",
+   "D3 deployment",
+   "E1",
+   "32% (cloud and containers)",
+   "8%"
+  ]
+ ],
+ "skillRows": [
+  [
+   "Customer-facing work",
+   "40",
+   "0",
+   "40 (98%)",
+   "16 / 17",
+   "F1–F4, capstones"
+  ],
+  [
+   "Ambiguity, ownership, end-to-end",
+   "32",
+   "2",
+   "34 (83%)",
+   "15 / 17",
+   "Capstones"
+  ],
+  [
+   "Communication to technical and non-technical audiences",
+   "31",
+   "1",
+   "32 (78%)",
+   "10 / 17",
+   "F3, F4"
+  ],
+  [
+   "Building / deploying LLM or agent systems",
+   "32",
+   "0",
+   "32 (78%)",
+   "14 / 17",
+   "A1, A2, A5"
+  ],
+  [
+   "Discovery, requirements and scoping",
+   "30",
+   "1",
+   "31 (76%)",
+   "14 / 17",
+   "F1, F2"
+  ],
+  [
+   "Systems integration and APIs",
+   "30",
+   "0",
+   "30 (73%)",
+   "13 / 17",
+   "E1"
+  ],
+  [
+   "Python named",
+   "24",
+   "3",
+   "27 (66%)",
+   "11 / 17",
+   "0.3, labs"
+  ],
+  [
+   "Field feedback into product / reusable patterns",
+   "26",
+   "0",
+   "26 (63%)",
+   "12 / 17",
+   "F5"
+  ],
+  [
+   "Security, guardrails, privacy, compliance",
+   "18",
+   "3",
+   "21 (51%)",
+   "10 / 17",
+   "D2 core, D5"
+  ],
+  [
+   "Documentation and writing",
+   "19",
+   "2",
+   "21 (51%)",
+   "10 / 17",
+   "F3"
+  ],
+  [
+   "TypeScript / JavaScript named",
+   "16",
+   "4",
+   "20 (49%)",
+   "9 / 17",
+   "0.3, web labs"
+  ],
+  [
+   "Evals (any)",
+   "17",
+   "2",
+   "19 (46%)",
+   "7 / 17",
+   "C1–C3"
+  ],
+  [
+   "Travel / onsite",
+   "18",
+   "1",
+   "19 (46%)",
+   "10 / 17",
+   "Not teachable"
+  ],
+  [
+   "Demos, workshops, POCs, enablement",
+   "14",
+   "3",
+   "17 (41%)",
+   "8 / 17",
+   "F4"
+  ],
+  [
+   "RAG / retrieval",
+   "10",
+   "3",
+   "13 (32%)",
+   "5 / 17",
+   "A5"
+  ],
+  [
+   "Cloud and containers",
+   "10",
+   "3",
+   "13 (32%)",
+   "7 / 17",
+   "D3"
+  ],
+  [
+   "Observability, monitoring, tracing",
+   "10",
+   "1",
+   "11 (27%)",
+   "4 / 17",
+   "D1"
+  ],
+  [
+   "Full-stack / frontend",
+   "11",
+   "0",
+   "11 (27%)",
+   "4 / 17",
+   "Lab UIs"
+  ],
+  [
+   "Prompt engineering named",
+   "7",
+   "3",
+   "10 (24%)",
+   "5 / 17",
+   "0.2"
+  ],
+  [
+   "Harness / agent-loop internals (hand-checked; the regex also matched P20, 'Harness' the CI tool)",
+   "9",
+   "0",
+   "9 (22%)",
+   "3 / 17",
+   "B1–B5 (Advanced, swappable)"
+  ],
+  [
+   "Cost / latency",
+   "9",
+   "0",
+   "9 (22%)",
+   "3 / 17",
+   "D4"
+  ],
+  [
+   "Trace-based or error-analysis evals",
+   "6",
+   "0",
+   "6 (15%)",
+   "4 / 17",
+   "C1"
+  ],
+  [
+   "Tool use / function calling",
+   "5",
+   "1",
+   "6 (15%)",
+   "2 / 17",
+   "A2"
+  ],
+  [
+   "MCP named",
+   "4",
+   "1",
+   "5 (12%)",
+   "3 / 17",
+   "A3"
+  ],
+  [
+   "Reliability across repeated runs",
+   "3",
+   "0",
+   "3 (7%)",
+   "1 / 17",
+   "C4 (Advanced)"
+  ],
+  [
+   "Context engineering and memory",
+   "2",
+   "1",
+   "3 (7%)",
+   "1 / 17",
+   "A4, B3 (Advanced)"
+  ],
+  [
+   "Fine-tuning",
+   "3",
+   "0",
+   "3 (7%)",
+   "1 / 17",
+   "Elective"
+  ],
+  [
+   "Prompt injection, jailbreak, red-teaming",
+   "2",
+   "0",
+   "2 (5%)",
+   "1 / 17",
+   "D2 arena (Advanced)"
+  ],
+  [
+   "Multi-agent named",
+   "0",
+   "1",
+   "1 (2%)",
+   "0 / 17",
+   "A7 (Advanced)"
+  ]
+ ],
+ "freeRouteRows": [
+  [
+   "Recorded-response mode",
+   "No key, no card",
+   "All Stage 1 and Track F labs; Stage 2–3 labs where a recording exists",
+   "Learners see real agent traces but cannot change the model's behavior"
+  ],
+  [
+   "OpenRouter ':free' models",
+   "Free account, no card",
+   "Light live runs: 20 requests a minute, 50 a day (1,000 a day only after buying $10 of credit)",
+   "At about 30 model calls per lab session (our assumption), 50 a day is one or two sessions"
+  ],
+  [
+   "Gemini API free tier",
+   "Google account, no billing",
+   "Light live runs on models that have a free tier; per-model daily limits appear only in AI Studio (not verified)",
+   "Google may use the content and human reviewers may read it; 18+; not offered to learners in the EEA, Switzerland or the UK (see terms)"
+  ],
+  [
+   "Ollama or LM Studio",
+   "No key, no card",
+   "Any lab run in the learner's own environment",
+   "Needs a capable machine (not measured)"
+  ],
+  [
+   "Codespaces, E2B, Modal free quotas",
+   "GitHub, E2B or Modal account; no card for Codespaces within quota",
+   "Running labs and agent sandboxes in the cloud",
+   "Codespaces stops at the quota when no payment method is on file; E2B's $100 credit is one-time"
+  ],
+  [
+   "Stage 2–3 heavy labs (C4 pass^k, C5 eval CI, B1–B5 harnesses)",
+   "Free tiers likely too small",
+   "Many repeated runs per lab",
+   "Free in recorded or local mode; live runs need a paid key (budget or recommended path)"
+  ]
+ ],
+ "capstones": [
+  {
+   "key": "c1",
+   "label": "1 Telco support",
+   "title": "Capstone 1 · Support agent for a telco (churn and billing)",
+   "mirrors": "Sierra and Decagon agent builds (P4, P5)"
+  },
+  {
+   "key": "c2",
+   "label": "2 Legal / finance",
+   "title": "Capstone 2 · Document workflow for a law firm or asset manager",
+   "mirrors": "Harvey and Hebbia FDE work (P12, P15)"
+  },
+  {
+   "key": "c3",
+   "label": "3 Coding-agent rollout",
+   "title": "Capstone 3 · Coding-agent rollout in a legacy monorepo",
+   "mirrors": "Cursor and Anthropic FDE work (P2, P3)"
+  },
+  {
+   "key": "c4",
+   "label": "4 Open-ended data",
+   "title": "Capstone 4 · Open-ended engagement from a public dataset",
+   "mirrors": "Palantir-style open questions such as 'Why are we delaying so many flights?' (P7)"
+  }
+ ]
+}

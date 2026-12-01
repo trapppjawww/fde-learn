@@ -1,0 +1,79 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "lab-0-v1 · recorded first run in GitHub Actions (Python 3.10/3.12)",
+  minutes: 15,
+  lab: { id: "lab-0", tag: "lab-0-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: first run through labkit, provider switch, plain-language errors, cost-from-log exercise." },
+  ],
+};
+
+## Make the call
+
+```bash
+cd labs/lab-0
+python run.py                         # uses LAB_PROVIDER from .env
+python run.py --provider recorded     # always works: $0, no network
+```
+
+Each run prints the answer, then the numbers that matter in this job:
+
+```text
+  mode:      live
+  model:     <the model the provider actually used>
+  tokens:    34 in / 58 out
+  cost:      $0.000032
+  latency:   812 ms
+  logged to: runs/runs.jsonl
+```
+
+The log line records model, tokens, cost and latency. It never records your key or the prompt text, only a short hash of
+the prompt.
+
+## The adapter and the provider switch
+
+Every lab talks to models through one thin adapter, `labkit.complete()`. Switching providers is a `.env` change, not a
+code change:
+
+| `LAB_PROVIDER` | API style | Key |
+|---|---|---|
+| `recorded` | replays `fixtures/*.json` | none |
+| `ollama`, `lmstudio` | OpenAI-compatible, local | none |
+| `openai`, `openrouter`, `gemini` | OpenAI-compatible | `OPENAI_API_KEY` / `OPENROUTER_API_KEY` / `GEMINI_API_KEY` |
+| `anthropic` | Anthropic Messages | `ANTHROPIC_API_KEY` |
+
+Recordings are keyed on the request (system prompt, messages, max tokens), not the provider, so the same recording
+replays no matter which provider you've configured. To record your own, run a live or local provider with
+`LAB_RECORD=1`.
+
+**Cost** comes from `pricing.json`: add your model's price per million input and output tokens from your provider's
+pricing page, or the run shows `cost: unknown`. Local models are always $0.
+
+<CodeExercise id="costFromLog" />
+
+## When it fails: what the error means
+
+labkit turns HTTP errors into plain language:
+
+| Code | Means | Do this |
+|---|---|---|
+| **401** | key missing or invalid | check `.env` (not `.env.example`) and that the key matches `LAB_PROVIDER`. Leaked? Revoke it (L.2). |
+| **402** | payment required | out of credit or no billing. Use the $0 route, or add credit *and* a cap. |
+| **403** | access refused | key lacks access to that model or project, or the service isn't offered in your region. |
+| **429** | rate limit or quota | free tiers are tight. Wait, retry, or switch to `recorded`. |
+
+## Finish L-min
+
+```bash
+python check.py
+```
+
+Every line should say **PASS**. You've finished L-min: your repo is protected, you've rehearsed a leak, your spend is
+capped (or zero), and you can read what each call costs. Next is Stage 1, starting with T0 and A1. The setup for local
+models and budgets in code arrives just in time, at the start of A1.
+
+<Checklist items={[
+  "run.py printed an answer with model, tokens and cost",
+  "runs/runs.jsonl has my run (live or recorded)",
+  "check.py: every line PASS",
+]} />

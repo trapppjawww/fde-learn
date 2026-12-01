@@ -1,0 +1,71 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "lab-0-v1 · gitleaks 8.30.1 (drill self-test runs in CI)",
+  minutes: 20,
+  lab: { id: "lab-0", tag: "lab-0-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: fake-key drill with drill.py, five-minute runbook, scanner-rule exercise." },
+  ],
+};
+
+## The one rule
+
+**Revoke first.** If a key leaks, the only thing that makes it harmless is revoking it at the provider. Cleaning git
+history comes later, and GitHub's own guidance says it's often unnecessary once the key is revoked. Your target is
+**under five minutes** from "it leaked" to "it's revoked and replaced".
+
+## Where leaks actually happen
+
+- **Commits:** a `.env` or a hard-coded key in a script or notebook.
+- **Screenshots and screen shares:** a terminal or dashboard with the key visible.
+- **Chat and tickets:** pasting a key to "just get it working".
+- **Logs:** printing request headers or the whole config while debugging.
+- **Prompts and agent tool outputs:** an agent that can read `.env` can put it into a model call, a file or a PR.
+
+<NoKeysHere />
+
+## How scanners catch keys
+
+Secret scanners like gitleaks and GitHub push protection mostly match each provider's key format with a regex, plus a
+keyword to keep it fast. The drill key in this course has its own format (`fdelab_fake_` plus 32 hex characters), so it
+can be caught without making anything that looks like a real provider key.
+
+<CodeExercise id="leakRegex" />
+
+## The drill
+
+In `labs/lab-0`, with the pre-commit hook from L.1 installed:
+
+```bash
+python drill.py plant                  # writes leak_drill_config.py with a FAKE key; starts the clock
+git switch -c leak-drill
+git add leak_drill_config.py
+git commit -m "leak drill"             # expect: gitleaks blocks the commit ("leaks found: 1")
+python drill.py finish                 # confirms the scan catches it, walks the runbook, cleans up, logs runs/drill.json
+git switch - && git branch -D leak-drill
+```
+
+No hook? `drill.py finish` still runs the scanner on the file, so you see the catch. Install the hook and repeat the
+drill to feel the real block.
+
+## The runbook
+
+Open `RUNBOOK.md` in the lab. For the drill there's nothing real to revoke, so for step 2 **find the exact page and
+button** you would use at your provider.
+
+1. **Stop.** Don't push, paste or share it further.
+2. **Revoke at the provider first.**
+3. **Replace** it with a project-scoped key that has an expiry and a spend cap (L.3). `.env` only.
+4. **Remove** it from your work: `git restore --staged`, or `git reset --soft HEAD~1` if it was committed.
+5. **Check usage and billing** for spend you don't recognise.
+6. **Write down where it leaked** and what you changed.
+
+```bash
+python check.py      # "L.2 leak drill logged" should PASS
+```
+
+<Checklist items={[
+  "The secret scan blocked (or flagged) the fake key",
+  "I know exactly where my provider's revoke button is",
+  "runs/drill.json is logged and the runbook is complete",
+]} />

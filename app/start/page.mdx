@@ -1,0 +1,47 @@
+import Link from "next/link";
+
+export const metadata = { title: "Start here: L-min" };
+
+# Start here: L-min
+
+**About 1–2 hours. $0 is fine.** L-min is the only setup you need before the first lab. Everything else
+(devcontainers, local models, tracing, sandboxes, deploys, CI) arrives *just in time*, inside the module that first
+needs it.
+
+<NoKeysHere />
+
+## What you'll have at the end
+
+- Your own copy of the starter labs, with secrets kept out of git and the protections your plan allows turned on.
+- A rehearsed leak response: you've watched a scanner catch a fake key and walked the runbook.
+- A route for model calls: the **$0 route** (recorded, local or free tier) or **one** project-scoped key with a hard spend cap.
+- A first logged model run, with the model, tokens and cost written to your run log.
+
+## The four steps
+
+| Step | Module | Time | You prove it with |
+|---|---|---|---|
+| 1 | <Link href="/modules/l-1/">L.1 Fork and protect the starter repo</Link> | ~30 min | `check.py`: `.gitignore`, `.env.example`, hook; protections ticked in `SETUP_RECORD.md` |
+| 2 | <Link href="/modules/l-2/">L.2 Leak response, before any key exists</Link> | ~20 min | `drill.py finish` logs `runs/drill.json` |
+| 3 | <Link href="/modules/l-3/">L.3 One provider key or the $0 route, with a spend cap</Link> | ~15–30 min | route ticked in `SETUP_RECORD.md`; `.env` ignored by git |
+| 4 | <Link href="/modules/l-4/">L.4 First run</Link> | ~15 min | `run.py` logs model, tokens and cost |
+
+When all four are done, `python check.py` in `labs/lab-0` shows every line as **PASS**.
+
+## You need
+
+- A GitHub account, `git`, and **Python 3.10+**. No packages to install: lab-0 uses only the standard library.
+- Optional: Docker or GitHub Codespaces (devcontainer), `gitleaks` or `pre-commit` (the secret scan), Ollama.
+- No credit card. Recorded mode needs no key and no network.
+
+## Quick start
+
+```bash
+git clone https://github.com/trapppjawww/fde-labs.git
+cd fde-labs/labs/lab-0
+cp .env.example .env     # LAB_PROVIDER=recorded: no key, $0
+python run.py            # a recorded first run
+python check.py          # shows what's left to do
+```
+
+Then work through <Link href="/modules/l-1/">L.1</Link>.
