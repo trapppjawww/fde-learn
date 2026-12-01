@@ -1,9 +1,10 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "lab-0-v1 · recorded first run, verified locally (lab CI on GitHub pending)",
+  verifiedWith: "lab-0-v2 · recorded first run, verified locally (lab CI on GitHub pending)",
   minutes: 15,
-  lab: { id: "lab-0", tag: "lab-0-v1" },
+  lab: { id: "lab-0", tag: "lab-0-v2" },
   changelog: [
+    { date: "2026-12-01", note: "Error table aligned with provider spend-stop codes; prices now in pricing.json." },
     { date: "2026-12-01", note: "First version: first run through labkit, provider switch, plain-language errors, cost-from-log exercise." },
   ],
 };
@@ -47,7 +48,9 @@ replays no matter which provider you've configured. To record your own, run a li
 `LAB_RECORD=1`.
 
 **Cost** comes from `pricing.json`: add your model's price per million input and output tokens from your provider's
-pricing page, or the run shows `cost: unknown`. Local models are always $0.
+pricing page, or the run shows `cost: unknown`. The table ships with 2026-12-01 prices for common models, including
+long-context tiers (e.g. `gpt-6-luna` bills the whole request at 2× input and 1.5× output above 272K input tokens).
+Local models are always $0.
 
 <CodeExercise id="costFromLog" />
 
@@ -58,9 +61,11 @@ labkit turns HTTP errors into plain language:
 | Code | Means | Do this |
 |---|---|---|
 | **401** | key missing or invalid | check `.env` (not `.env.example`) and that the key matches `LAB_PROVIDER`. Leaked? Revoke it (L.2). |
-| **402** | payment required | out of credit or no billing. Use the $0 route, or add credit *and* a cap. |
+| **402** | payment required | out of credit (Anthropic, OpenRouter, Gemini prepay). Use the $0 route, or add a small credit with auto-reload off. |
 | **403** | access refused | key lacks access to that model or project, or the service isn't offered in your region. |
-| **429** | rate limit or quota | free tiers are tight. Wait, retry, or switch to `recorded`. |
+| **429** | rate limit, quota, or a spend limit | free tiers are tight; OpenAI also uses 429 for spend limits. labkit says which. |
+
+A spend limit doesn't always look like a 429: Anthropic returns **400** when *your own* limit is hit. See the table in L.3.
 
 ## Finish L-min
 

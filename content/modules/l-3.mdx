@@ -1,9 +1,10 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "lab-0-v1 · recorded and stub-server tests for OpenAI-compatible and Anthropic adapters",
+  verifiedWith: "lab-0-v2 · provider docs and pricing pages checked 2026-12-01 · stub-server tests for each provider's spend-stop errors",
   minutes: 25,
-  lab: { id: "lab-0", tag: "lab-0-v1" },
+  lab: { id: "lab-0", tag: "lab-0-v2" },
   changelog: [
+    { date: "2026-12-01", note: "Corrected from provider docs checked today: key expiry per provider (none on Gemini), one project/workspace per course, no cap stops spending instantly, real worst case, spend-stop error codes, $0 routes (no free tier on OpenAI/Anthropic), OpenRouter fee and provider pinning." },
     { date: "2026-12-01", note: "First version: $0 routes vs one capped key, provider terms, budget exercise." },
   ],
 };
@@ -11,35 +12,71 @@ export const meta = {
 ## Choose one route
 
 You can finish all of Stage 1 and Track F at **$0**. Pick a paid key only if you want live runs on hosted models.
+**OpenAI and Anthropic have no free tier**, so a key there means prepaid credit.
 
-| Route | Needs | Good for | Limits |
+| Route | Needs | Good for | Watch out for |
 |---|---|---|---|
 | **Recorded mode** (`LAB_PROVIDER=recorded`) | nothing | every Stage 1 and Track F lab | replays saved runs; you can't change the model's behaviour |
-| **Local model** (`ollama` / `lmstudio`) | a capable machine | any lab, offline, $0 | slower; quality below hosted models |
-| **OpenRouter `:free` models** (`openrouter`) | free account, no card | light live runs | about 20 requests a minute and 50 a day |
-| **Gemini free tier** (`gemini`) | Google account, no billing | light live runs | 18+; Google may use the content; not offered in the EEA, Switzerland or the UK |
-| **One paid key** (`openai`, `anthropic`, `openrouter`, `gemini`) | card, prepaid credit | everything, live | you pay; set the cap first |
+| **Local model** (`ollama` / `lmstudio`) | a capable machine | any lab, offline, $0 | slower; quality below hosted models (L.7 sets it up at A1) |
+| **OpenRouter `:free` models** (`openrouter`) | free account, no card | light live runs | 20 requests a minute and 50 a day; failed calls count. A negative balance blocks even `:free` models |
+| **Gemini free tier** (`gemini`) | Google account, no billing | light live runs | **Google may use your prompts and outputs**, and human reviewers may read them; 18+; not offered in the EEA, Switzerland or the UK |
+| **One paid key** (`openai`, `anthropic`, `openrouter`, `gemini`) | card, small prepaid credit | everything, live | you pay; set it up as below |
 
-## If you choose a paid key: four rules
+**OpenRouter notes:** paid models are billed at the provider's list price, and OpenRouter adds a **5.5% fee when you buy
+credits** (so $10 of credit costs about $10.55). Buying at least about $10 of credits ever raises the `:free` daily cap to
+1,000. OpenRouter can route one model to different upstream providers; pin a provider in your request settings if you need
+results you can compare. Auth docs: [openrouter.ai/docs/api/reference/authentication](https://openrouter.ai/docs/api/reference/authentication).
 
-1. **One provider, one key, one project.** Create a project (or workspace) just for this course and make the key
-   *project-scoped*, not an all-access or admin key.
-2. **Set an expiry** if your provider offers one. If it doesn't, put a reminder in your calendar to rotate the key in 30 days.
-3. **Set a hard spend limit before the key is ever used.** OpenAI: a project budget/limit. Anthropic: a spend limit in the
-   Console. OpenRouter: a credit limit on the key. Prepaid credit with auto-recharge **off** is a hard cap too.
+## If you choose a paid key: set it up in this order
+
+1. **One project or workspace just for this course.** OpenAI: a project. Anthropic: a workspace. OpenRouter: a workspace.
+   Gemini: a Google Cloud project. Make the key belong to it, not to your whole account.
+2. **Give the key an expiry.**
+   - **OpenAI:** set an expiration when you create a project key.
+   - **Anthropic:** pick an expiry (for example 30 days) **at creation**. It can't be changed later.
+   - **OpenRouter:** set an expiry date (`expires_at`) when you create the key. It can't be changed later.
+   - **Gemini:** keys have **no expiry setting**. Put a rotation reminder in your calendar: create a new key, delete the old one.
+3. **Cap the money before the first call.**
+   - Buy only a **small amount of prepaid credit** (providers' minimums are about $5), and leave **auto-reload off**.
+   - Then also set the provider's own limit: an OpenAI project hard limit (turn on *Enforce a hard limit*), an Anthropic
+     workspace spend limit, an OpenRouter per-key credit limit, or a Gemini project spend cap (marked experimental).
 4. **The key goes in `.env` only.** Never in code, `.env.example`, a screenshot, a chat, or this site.
+
+<Callout tone="warn" title="No provider stops spending instantly">
+Every provider's limit lags a little: OpenAI says hard-limit enforcement "is not instantaneous", and Gemini documents
+about 10 minutes of overage. The realistic worst case is **your prepaid balance (with auto-reload off) plus a small
+overrun**. That's why the balance you buy is your real cap. Keep it small.
+</Callout>
 
 ```bash
 # .env  (gitignored; check with: git check-ignore -v .env)
 LAB_PROVIDER=anthropic
-LAB_MODEL=<a small model id from your provider's model list>
+LAB_MODEL=claude-haiku-5-5
 ANTHROPIC_API_KEY=<paste here, and only here>
 LAB_MAX_USD_PER_RUN=0.05
+LAB_REASONING_EFFORT=low
 ```
+
+**Hidden reasoning tokens are billed.** Reasoning models "think" in tokens you never see, and they're billed as output.
+The labs default to `LAB_REASONING_EFFORT=low`, which labkit sends to OpenAI, Gemini and OpenRouter.
+
+## What it looks like when a limit stops you
+
+labkit recognises each provider's spend-stop response and tells you which limit fired:
+
+| Provider | You'll see | Means |
+|---|---|---|
+| OpenAI | 429 `project_spend_limit_exceeded` | your project's hard limit worked |
+| OpenAI | 429 `credit_balance_exhausted` | prepaid credit is used up |
+| Anthropic | **400** "You have reached your specified … API usage limits" | the spend limit **you** set |
+| Anthropic | 429 `enforced_spend_limit_reached` | your usage tier's monthly cap; paused until the 1st (UTC) |
+| OpenRouter | 402 / 403, check `error.metadata.limit_source` | credits, the key's credit limit, or a workspace budget |
+| Gemini | 402 | prepay balance hit $0, which stops every key on that billing account |
+| Gemini | 429 `RESOURCE_EXHAUSTED` | a rate or quota limit (often the free tier) |
 
 ## Your code should refuse expensive calls too
 
-The provider's cap is your hard stop. A check in your own code catches a mistake *before* it reaches the provider.
+The provider's cap is your backstop. A check in your own code catches a mistake *before* it reaches the provider.
 labkit refuses any call whose worst case is above `LAB_MAX_USD_PER_RUN`. Write the same check:
 
 <CodeExercise id="budget" />
@@ -56,9 +93,9 @@ Read your provider's current terms. They change.
 
 ## Record it
 
-Tick **exactly one** route under **L.3** in `SETUP_RECORD.md`. If it's a paid key, also tick *project-scoped*, *expiry*
-and *spend limit set before first use*. Keep a screenshot of the limit page for yourself, with no key visible. Don't
-commit it.
+Tick **exactly one** route under **L.3** in `SETUP_RECORD.md`. If it's a paid key, also tick *course-only project*,
+*expiry (or rotation reminder for Gemini)* and *limit set + small prepaid balance with auto-reload off*. Keep a screenshot
+of the limit page for yourself, with no key visible. Don't commit it.
 
 ```bash
 python check.py      # "L.3 route chosen" and ".env is not committed" should PASS

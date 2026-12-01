@@ -1,9 +1,10 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "lab-0-v1 · recorded mode · gitleaks 8.30.1, verified locally (lab CI on GitHub pending)",
+  verifiedWith: "lab-0-v2 · recorded mode · gitleaks 8.30.1, verified locally (lab CI on GitHub pending)",
   minutes: 30,
-  lab: { id: "lab-0", tag: "lab-0-v1" },
+  lab: { id: "lab-0", tag: "lab-0-v2" },
   changelog: [
+    { date: "2026-12-01", note: "Protections rewritten from GitHub docs checked today: covers public and private copies, push protection must be enabled explicitly, Actions must be enabled on forks, gitleaks as second layer. Lab now lab-0-v2." },
     { date: "2026-12-01", note: "First version: own copy of lab-0, .gitignore/.env.example check, GitHub protections, optional pre-commit scan." },
   ],
 };
@@ -31,11 +32,15 @@ Pick one. All three give you a repo you own.
 Then open it locally, or in a Codespace / devcontainer (**Code → Codespaces**). The devcontainer installs pinned
 `gitleaks` and `pre-commit` and creates a key-free `.env` for you.
 
-<Callout tone="warn" title="Public or private copy?">
-The design is a **public** copy with no secrets in it: on public repos GitHub runs secret scanning for free, push
-protection is on by default, and branch protection is free. On **GitHub Free**, private personal repos don't get
-secret scanning, and branch protection/rulesets on private repos need a paid plan. While the course is in private
-preview, keep your copy **private** and treat the local pre-commit scan as your main guard.
+<Callout tone="warn" title="Public or private copy? It changes what GitHub can do for you">
+A **fork of a private repo stays private** and can't be made public. A copy made with **Use this template**
+can be either. Which one you use is decided for this course's preview; the steps below cover both.
+
+- **Public copy (no secrets in it):** GitHub runs secret scanning for free, and you can turn on repo push protection,
+  branch protection and rulesets at no cost.
+- **Private copy on GitHub Free:** secret scanning, repo push protection, branch protection and rulesets are **not
+  offered** (branch protection and rulesets come with GitHub Pro). Your account's push protection only covers public
+  repos. Here the local pre-commit scan is your main guard.
 </Callout>
 
 ## 2. Check what the repo ships
@@ -57,17 +62,31 @@ git check-ignore -v .env.example         # should print nothing (it's kept)
 
 ## 3. Turn on GitHub's protections
 
-In your copy on GitHub. Exact labels move around; look under **Settings**.
+Exact labels move around; these are GitHub's documented paths on 2026-12-01.
 
-- **Secret scanning and push protection:** **Settings → Advanced Security** (sometimes *Code security*). Enable both
-  if they're offered. On a public repo they're free. Push protection blocks a `git push` that contains a known key format.
-- **Protect `main`:** **Settings → Rules → Rulesets → New branch ruleset** (or **Settings → Branches**). Target
-  the default branch and turn on **Restrict deletions** and **Block force pushes**. Optional: **Require a pull
-  request before merging** (with 0 approvals you can still merge your own PRs).
-- **Your account:** push protection for users (**Settings → Code security** in your *profile*) blocks pushing
-  supported secrets to any public repo. It's on by default; leave it on.
+**Everyone (your account):**
 
-If an option isn't offered on your plan, that's fine. Record what you *have*.
+- **Push protection for yourself:** profile picture → **Settings** → *Security* → **Code security** → *User* →
+  **Push protection for yourself**. It's normally on by default. Check it is, and leave it on. It blocks pushing known key
+  formats to **public** repos, and only those.
+- **Actions on your copy:** forks start with Actions **disabled**. Open the **Actions** tab and enable workflows,
+  so the lab checks can run on your pushes.
+
+**If your copy is public:**
+
+- **Secret Protection:** repo **Settings** → *Security and quality* → **Advanced Security** → *Secret Protection* →
+  **Enable**. Secret scanning runs free on public repos.
+- **Push protection: turn it on yourself.** On the same page, *Push protection* → **Enable**. Don't assume it's on.
+  This is the setting that blocks a `git push` containing a known key format.
+- **Protect `main`:** **Settings** → **Rulesets** → **New ruleset** → branch ruleset targeting the default branch, with
+  **Restrict deletions** and **Block force pushes**. Or use **Settings → Branches → Add classic branch protection rule**.
+  Optional: **Require a pull request before merging** (with 0 approvals you can still merge your own PRs).
+
+**If your copy is private (GitHub Free):** skip the repo-level items, because they aren't offered. Do the account items and
+the local scan (step 4), and treat `gitleaks` as your main guard.
+
+Either way, the local scan is the **second layer**: it runs before a secret ever leaves your machine, and it also covers
+private repos, chat pastes into files, and pushes to other hosts.
 
 ## 4. Install the local secret scan (optional, recommended)
 
