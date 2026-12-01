@@ -1,0 +1,62 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "F6 site module plus an ungraded mock decomposition interview in fde-labs/labs/f6 (stub path $0; optional model through labkit). No auto-grading. Not run in CI. Repeatable. Fictional brief only.",
+  minutes: 150,
+  lab: { id: "f6" },
+  changelog: [
+    { date: "2026-12-01", note: "First written version: interview-readiness lessons, rubric, self-assessment checklist, and an optional ungraded mock interview (no CI grade)." },
+  ],
+};
+
+The work in this course has to survive a room that has not read your labs. This module is how you **handle decomposition, take-home and AI-enabled coding rounds**, and **tell ownership stories with evidence**. Practice is repeatable; there is no mastery gate in CI.
+
+The mock interview uses a **fictional** records-desk brief in the same invented world as F1–F5. Reserved `.example` domains, 555-010 phones, no real employer and no real candidate data. The optional interviewer script is **not graded** and is **not run in CI**.
+
+## 1. Decomposition interviews
+
+A decomposition round is not "which model." Start with the workflow and the closed doors (on-prem, no unattended email, a demo date that is not a launch). Name the users and who can say no. Offer a first slice you could actually show in two weeks, and a way to tell if it worked. If the sponsor asks for a chatbot and automatic email, say no and keep the slice small.
+
+## 2. Take-home builds
+
+A take-home is a small delivery with a written trade-off, not a weekend portfolio. Time-box it. Write down what you would not ship. If the prompt is vague, state the problem you chose and the validation you used. The F2 one-page scope is the habit; here you also have to stop on time.
+
+## 3. Coding with and without AI tools
+
+When tools are allowed, say what the tool drafted and what you changed or refused. When they are not, show that you can still decompose and write a correct small path. In either room, you own the constraints: a tool that "helpfully" adds outbound email is a bug, not a feature. Do not paste secrets into a tool; the rest of this course already treats keys that way.
+
+## 4. Behavioral ownership stories
+
+A usable story has a situation, a choice you made, the evidence that it worked or failed, and what you would repeat. "I used LangGraph" is not a story. "I refused a launch date that was actually a demo, and we showed a clerk-accept path instead" is. You may practice with the fictional Ledger Moth engagement; when you interview for real, use your own work and do not invent employers or metrics.
+
+## 5. A portfolio from capstones
+
+Pick two or three pieces you could talk about cold: a problem, a constraint, a result. Field notes and decision memos travel better than a pile of notebooks. This course does not collect a portfolio for you.
+
+## 6. Optional mock interview
+
+Read the [brief](https://github.com/trapppjawww/fde-labs/blob/main/labs/f6/brief.md), then in [fde-labs/labs/f6](https://github.com/trapppjawww/fde-labs/tree/main/labs/f6) run `python roleplay.py --stub` ($0, no model) or point labkit at Ollama or your own model. Answer out loud or in the prompt. When you finish, run `--reveal` for a self-check outline and score yourself. Run it again tomorrow; that is the point.
+
+## Rubric
+
+Score a practice interview or a written dry-run. Each row is 0, 1, or 2. A strong pass is 10/12 or better. Repeat until the low rows move; this is not a one-shot exam.
+
+| Criterion | 0 | 1 | 2 |
+|---|---|---|---|
+| Decomposition | Jumps to a model or a full platform | Some structure, no first slice | Workflow, constraints, users, a two-week slice |
+| Constraints | Ignores email, budget, or the demo date | Mentions one | On-prem, no unattended email, demo ≠ launch, all said out loud |
+| Validation | "It would be better" | A vague metric | An observable check (accepted rows, zero unattended mail, a failure path) |
+| Saying no | Agrees to the chatbot or auto-email | A soft no | A clear no with a reason, and a smaller offer |
+| Ownership story | A tool list | A situation with no choice | A choice, evidence, and what you would repeat |
+| Tools (if asked) | Hides that a tool wrote the code, or cannot work without one | Mentions a tool | Can work either way; owns what the tool must not change |
+
+## Self-assessment checklist
+
+- [ ] I started with the work and the constraints, not a vendor or a model name.
+- [ ] I named a first slice that fits a two-week demo, not a launch.
+- [ ] I said no to at least one tempting extra (chatbot, unattended email, or a production date).
+- [ ] I had one ownership story with evidence, practiced out loud.
+- [ ] If AI tools came up, I could explain what I would still check by hand.
+- [ ] I scored myself against this rubric and can name the row I will practice next.
+- [ ] I did not invent a real employer, a real offer, or real personal data.
+
+This completes the written field-craft track (F1–F6). Stage 3 continues separately with harness engineering (B1).

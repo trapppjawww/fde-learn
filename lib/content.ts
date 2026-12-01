@@ -36,6 +36,8 @@ import F1, { meta as f1 } from "@/content/modules/f1.mdx";
 import F2, { meta as f2 } from "@/content/modules/f2.mdx";
 import F3, { meta as f3 } from "@/content/modules/f3.mdx";
 import F4, { meta as f4 } from "@/content/modules/f4.mdx";
+import F5, { meta as f5 } from "@/content/modules/f5.mdx";
+import F6, { meta as f6 } from "@/content/modules/f6.mdx";
 
 export type ChangelogEntry = { date: string; note: string };
 export type ModuleMeta = {
@@ -83,6 +85,8 @@ export const content: Record<string, { Body: ComponentType; meta: ModuleMeta }> 
   "F2": { Body: F2, meta: f2 as ModuleMeta },
   "F3": { Body: F3, meta: f3 as ModuleMeta },
   "F4": { Body: F4, meta: f4 as ModuleMeta },
+  "F5": { Body: F5, meta: f5 as ModuleMeta },
+  "F6": { Body: F6, meta: f6 as ModuleMeta },
 };
 
 export const OUTLINE_CHANGELOG: ChangelogEntry[] = [

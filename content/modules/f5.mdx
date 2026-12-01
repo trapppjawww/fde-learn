@@ -1,0 +1,51 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "F5 site module plus an ungraded reuse-and-request review script in fde-labs/labs/f5 (stub path $0; optional model through labkit). No auto-grading. Not run in CI. Fictional field hacks only (Hearth & Tally, Moss Bank Registry, Quill Street Archives).",
+  minutes: 150,
+  lab: { id: "f5" },
+  changelog: [
+    { date: "2026-12-01", note: "First written version: field-feedback lessons, rubric, self-assessment checklist, and an optional ungraded product-manager review (no CI grade)." },
+  ],
+};
+
+A custom build that only works at one desk is a gift to that desk and a tax on the next one. This module is how you **turn field patterns into reusable building blocks** and **write product asks that come with evidence**, not a single war story.
+
+You will work from three **fictional** one-off hacks in the same invented world as F1–F4 (Hearth & Tally, plus two sibling desks). Reserved `.example` emails, 555-010 phones, no real customer, no real product backlog. The optional review script is **not graded** and is **not run in CI**.
+
+## 1. Field notes that travel
+
+Write down the pattern, not only the script name. Who used it, what constraint it honored, what it forked, and what would break at the next site. "We built a helper for Quin" is a note to yourself. "Three desks need a clerk-accepted intake draft; two already forked it; one skipped accept and mailed a bad row" is a field note someone else can use.
+
+## 2. Generalizing a custom build
+
+A reusable block has a required accept step, a place for desk-specific names and columns, and a fallback path. It does not have Hearth & Tally hard-coded in the flags. If a new desk has to copy the file and edit it over a weekend, you have shipped a fork, not a component. The third hack is the warning: leaving accept out was faster and wrong — the component should make that hard.
+
+## 3. Feature requests with evidence
+
+A product request names the pattern, the sites (more than one), the negative case, the constraints you are not asking to break, and who would use the result. "The council wants AI" is not evidence. Night overtime on days the draft was used, a steward sign-off, a second site, and a mail-merge failure when accept was skipped — those are.
+
+## 4. Optional review
+
+Read [hacks.md](https://github.com/trapppjawww/fde-labs/blob/main/labs/f5/hacks.md), write a one-page component sketch and a short product request, then in [fde-labs/labs/f5](https://github.com/trapppjawww/fde-labs/tree/main/labs/f5) run `python roleplay.py --stub component.md request.md`. A live model is optional. Use the output as a second pair of eyes, not a grade.
+
+## Rubric
+
+Score each row 0 (missing), 1 (thin), or 2 (usable by a product team). A strong pass is 8/10 or better.
+
+| Criterion | 0 | 1 | 2 |
+|---|---|---|---|
+| Pattern | Restates one script | A slogan ("intake helper") | A named building block: draft in, clerk accept required, desk-specific config |
+| Reuse | "Copy the file" | A hoped-for library | A new desk can configure columns/names without a fork |
+| Evidence | One anecdote | Two sites, no numbers or counter-example | More than one site, plus the Hack 3 failure as a counter-example |
+| Constraints | Asks for unattended email or a hosted API | Mentions a constraint | Unattended email and hosted APIs are explicitly not in the ask |
+| Ask | A vague "we should platform this" | A feature with no owner or user | A request a product manager could accept or refuse in one sitting |
+
+## Self-assessment checklist
+
+- [ ] I can explain the reusable block without naming a single hard-coded column from Hack 1.
+- [ ] A clerk accept step is required, not a flag someone can delete to go faster.
+- [ ] I used Hack 3 as evidence of what not to generalize, not as a third success.
+- [ ] The product request would still stand if Hearth & Tally were unavailable for a call.
+- [ ] I did not invent a real company, a real backlog item, or real personal data.
+
+F6 is telling this kind of work as an interview story, and practicing a decomposition round.
