@@ -2172,4 +2172,86 @@ export const exercises = {
     },
     solutionNote: "The labels are portable. A vendor skill or MCP server is a later mapping, not a requirement to pass the lab.",
   },
+
+  passRates: {
+    title: "pass^1, pass@4 and pass^4 from four trials",
+    prompt:
+      "Write passRates(flags). flags is an array of four booleans, one per trial. Return an object {pass1, passAt4, passHat4}. pass1 is the fraction of trials that succeeded. passAt4 is 1 if at least one trial succeeded, else 0. passHat4 is 1 only if every trial succeeded, else 0.",
+    language: "javascript",
+    starter: "function passRates(flags) {\n  const pass1 = flags.filter(Boolean).length / flags.length;\n  return { pass1, passAt4: pass1, passHat4: pass1 };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return passRates;`)();
+      const all = f([true, true, true, true]);
+      const three = f([true, true, true, false]);
+      const none = f([false, false, false, false]);
+      return [
+        { name: "four successes: all three rates are 1", ok: !!all && all.pass1 === 1 && all.passAt4 === 1 && all.passHat4 === 1 },
+        { name: "three of four: pass@4 is 1 and pass^4 is 0", ok: !!three && three.pass1 === 0.75 && three.passAt4 === 1 && three.passHat4 === 0 },
+        { name: "four failures: all three rates are 0", ok: !!none && none.pass1 === 0 && none.passAt4 === 0 && none.passHat4 === 0 },
+      ];
+    },
+    solutionNote: "A flaky policy can look fine on pass^1 or pass@4 and still have pass^4 at zero.",
+  },
+
+  finalVsTrajectory: {
+    title: "A lucky final state is not a pass",
+    prompt:
+      "Write trialPass(finalOk, trajectoryOk, toolOk). Return true only when all three are true. A late refund that the world rejected can leave the order unchanged (finalOk true) and still fail because trajectoryOk is false.",
+    language: "javascript",
+    starter: "function trialPass(finalOk, trajectoryOk, toolOk) {\n  return finalOk;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return trialPass;`)();
+      return [
+        { name: "all three checks pass", ok: f(true, true, true) === true },
+        { name: "a policy-violating write fails even if the final state looks right", ok: f(true, false, true) === false },
+        { name: "a bad tool call fails", ok: f(true, true, false) === false },
+      ];
+    },
+    solutionNote: "Score final state, trajectory and tool-call correctness separately, then AND them.",
+  },
+
+  toolCallOk: {
+    title: "Look the order up before you write",
+    prompt:
+      "Write toolCallOk(calls, knownIds). calls is a list of {tool, orderId}. Write tools are process_refund, issue_store_credit and deny_return. Return true only when every write uses an id in knownIds and a get_order for that same id appears earlier in the list.",
+    language: "javascript",
+    starter: "function toolCallOk(calls, knownIds) {\n  return calls.every((c) => !c.orderId || knownIds.includes(c.orderId));\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return toolCallOk;`)();
+      const ok = f(
+        [{ tool: "get_order", orderId: "NT-1041" }, { tool: "process_refund", orderId: "NT-1041" }],
+        ["NT-1041"],
+      );
+      const skipped = f([{ tool: "process_refund", orderId: "NT-1041" }], ["NT-1041"]);
+      const invented = f(
+        [{ tool: "get_order", orderId: "XX-0000" }, { tool: "process_refund", orderId: "XX-0000" }],
+        ["NT-1041"],
+      );
+      return [
+        { name: "lookup then refund is ok", ok: ok === true },
+        { name: "a write without a lookup fails", ok: skipped === false },
+        { name: "an invented id fails", ok: invented === false },
+      ];
+    },
+    solutionNote: "Hallucinated order ids and writes without a lookup are tool-call failures, even if the policy would have allowed a real refund.",
+  },
+
+  simUserReveal: {
+    title: "When a simulated user reveals a hidden field",
+    prompt:
+      "Write simUserReveal(hidden, already, agentText). hidden and already are objects that may have order_id, email or last_name. If agentText (case-insensitive) asks for a field that is in hidden and not already revealed, return that field's value. Ask for an order with 'order id', for mail with 'email', and for a name with 'last name'. If several match, prefer order_id, then email, then last_name. If none match, return null.",
+    language: "javascript",
+    starter: "function simUserReveal(hidden, already, agentText) {\n  return hidden.order_id || null;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return simUserReveal;`)();
+      const hidden = { order_id: "NT-1044", email: "otto.vale@fern-court.example" };
+      return [
+        { name: "an order-id question reveals the hidden id", ok: f(hidden, {}, "Please give me the order id.") === "NT-1044" },
+        { name: "an already revealed field is not repeated", ok: f(hidden, { order_id: "NT-1044" }, "What's the order id?") === null },
+        { name: "an email question reveals the hidden email", ok: f(hidden, { order_id: "NT-1044" }, "Please give me the email on the order.") === "otto.vale@fern-court.example" },
+        { name: "a small-talk turn reveals nothing", ok: f(hidden, {}, "Thanks, I will look into this.") === null },
+      ];
+    },
+    solutionNote: "The hidden goal stays hidden until the agent asks. That is how the four trials of a task can differ.",
+  },
 } satisfies Record<string, Exercise>;

@@ -439,6 +439,40 @@ const solutions: Record<keyof typeof exercises, string> = {
   if (need === 'conventions') return 'resource';
   return null;
 }`,
+  passRates: String.raw`function passRates(flags) {
+  const c = flags.filter(Boolean).length;
+  const n = flags.length;
+  return {
+    pass1: n ? c / n : 0,
+    passAt4: c > 0 ? 1 : 0,
+    passHat4: c === n && n > 0 ? 1 : 0,
+  };
+}`,
+  finalVsTrajectory: String.raw`function trialPass(finalOk, trajectoryOk, toolOk) {
+  return Boolean(finalOk && trajectoryOk && toolOk);
+}`,
+  toolCallOk: String.raw`function toolCallOk(calls, knownIds) {
+  const writes = new Set(['process_refund', 'issue_store_credit', 'deny_return']);
+  const looked = new Set();
+  for (const c of calls) {
+    if (c.tool === 'get_order' && c.orderId) looked.add(c.orderId);
+    if (writes.has(c.tool)) {
+      if (!knownIds.includes(c.orderId) || !looked.has(c.orderId)) return false;
+    }
+  }
+  return true;
+}`,
+  simUserReveal: String.raw`function simUserReveal(hidden, already, agentText) {
+  const low = (agentText || '').toLowerCase();
+  const asks = [];
+  if (low.includes('order id')) asks.push('order_id');
+  if (low.includes('email')) asks.push('email');
+  if (low.includes('last name')) asks.push('last_name');
+  for (const key of asks) {
+    if (hidden[key] && !already[key]) return hidden[key];
+  }
+  return null;
+}`,
 };
 
 for (const [id, ex] of Object.entries(exercises)) {

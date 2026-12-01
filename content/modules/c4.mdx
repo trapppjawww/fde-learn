@@ -1,0 +1,41 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "c4-v1 · fictional Nettle Returns / Lichen Returns only (reserved .example emails, 555-010 phones). Deterministic policy stub and simulated users ($0). Practice: reference 6/6 tasks, pass^1 = 1.000, pass@4 = 1.000, pass^4 = 1.000, 7634 lab tokens, 7634 lab-ms, 100 turns, 0 failures. Starter: pass^1 = 0.250, pass@4 = 0.333, pass^4 = 0.167. Sealed holdout: reference 6/6, pass^1 = 1.000, pass^4 = 1.000, 7622 lab tokens, 7622 lab-ms, 100 turns. Optional write-up-reading agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "c4", tag: "c4-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: tau-bench-style returns desk, pass^1 vs pass^4, simulated users, final-state / trajectory / tool-call evals; pass-rate, trajectory, tool-call and user-reveal exercises; lab c4-v1 (reliability report with a failure breakdown)." },
+  ],
+};
+
+A single lucky trial is not reliability. This module is how you **evaluate an agent on final state, trajectory and tool-call correctness**, how you **measure reliability with pass^k** (and not only pass@k), and how you **simulate users** in a tau-bench-style environment. Cost and latency sit next to those rates as first-class metrics.
+
+The lab is a fictional returns desk. The official runner runs **four trials** of each task against a written shop policy. The graded path is local and **$0**. Emails use reserved `.example` domains. There is no real customer, no real order, and no hosted user simulator.
+
+## 1. Final state, trajectory, and tool-call correctness
+
+**Final state** asks whether the desk ended where it should: a refund posted, store credit issued, or a denial recorded. **Trajectory** asks whether the tool trace violated policy along the way — a late refund that the world later rolled back is still a fail. **Tool-call correctness** asks whether the writes were well-formed: a real order id, a lookup before a write, an amount that is a number. A trial passes only when all three pass.
+
+<CodeExercise id="finalVsTrajectory" />
+
+<CodeExercise id="toolCallOk" />
+
+## 2. pass@k vs pass^k
+
+`pass@k` is the chance that **at least one** of k independent trials succeeds. That is the usual coding-benchmark number, and it goes up as you try more times. `pass^k` is the chance that **all** k trials succeed. If a policy is right three times out of four, pass@4 is 1 and pass^4 is 0. Reliability, for a desk that has to be right every time, is pass^k.
+
+On the practice desk **Nettle Returns**, the reference policy scores **pass^1 = 1.000 and pass^4 = 1.000**. The starter is a helpful refunder that skips the policy: **pass^1 = 0.250, pass@4 = 0.333, pass^4 = 0.167**.
+
+<CodeExercise id="passRates" />
+
+## 3. Simulated users, cost and latency
+
+Each trial starts with a fresh model context and a user who may withhold the order id, the email, or the last name until asked, or who may press for an exception. The hidden goal is not in the opening message. Cost is lab tokens (four characters, rounded up). Latency is lab-ms, with one lab-ms per lab token, so the official numbers are deterministic.
+
+<CodeExercise id="simUserReveal" />
+
+## 4. The lab
+
+In [lab c4](https://github.com/trapppjawww/fde-labs/tree/main/labs/c4) you write `system_prompt` and `decide` in `starter/policy.py`. Read the shop policy with `get_policy` — the sealed holdout uses a 14-day window, denies worn items, and checks last name. The practice desk is **Nettle Returns** at Hearth & Twine Outfitters. The sealed holdout is **Lichen Returns** at Quay Wool Co-op.
+
+Practice: reference **6/6 tasks, pass^1 = 1.000, pass^4 = 1.000, 7634 lab tokens, 7634 lab-ms**. Holdout: reference **6/6, pass^1 = 1.000, pass^4 = 1.000, 7622 lab tokens, 7622 lab-ms**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. Hosted-model scores were not collected. Verified locally (CI pending).
