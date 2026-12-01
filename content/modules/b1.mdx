@@ -1,0 +1,67 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "b1-v1 · fictional Marigold Clerk / Wren Invoice only (reserved .example emails, 555-010 phones). Deterministic stub ($0). Practice: reference harness 10/10 in 1242 lab tokens, 22 turns; starter 0/10 (does not append tool results, hits the safety cap). Sealed holdout: reference 10/10 in 1243 lab tokens, 22 turns. Optional write-up-reading agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "b1", tag: "b1-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: the agent loop unrolled, tool-result formatting, stream events, stop conditions; next-action, format, stop and visibility exercises; lab b1-v1 (mini coding harness, ten scripted repo tasks)." },
+  ],
+};
+
+A coding agent is not a chat with tools bolted on. It is a **loop**: prompt, inference, tool call, append the formatted result, repeat. This module is how you **write that loop**, how you **format tool results so the next inference can see them**, how you **stream events a UI can render**, and how you **stop** on a final answer, max turns, a lab-token budget, or an error.
+
+The lab is a fictional project repo and ten scripted tasks. The graded path is local and **$0**: a deterministic stub. Emails use reserved `.example` domains. Phones use the 555-010 range reserved for fiction. There is no real customer repository and no real personal data.
+
+## 1. Anatomy of the loop
+
+The useful picture is small. You send a system prompt and a user task. The model returns text, a tool call, or a final answer. If it called a tool, you run that tool, you **append** a formatted result as the next message, and you call the model again. That is the whole engine. Production harnesses (Codex, Claude Code, Cursor) add permissions, compaction, sub-agents and a polished UI on top of this same loop. B2–B5 pick those up. Here you build the loop itself.
+
+A stub that can only see what you appended makes the bug obvious. If you throw the tool result away, the model requests the same first tool until a safety cap fires. On the practice set the starter does exactly that and scores **0/10**. The reference harness scores **10/10 in 1242 lab tokens, 22 turns**.
+
+<CodeExercise id="nextLoopAction" />
+
+## 2. Tool execution and result formatting
+
+The lab ships four tools: **read**, **write**, **edit** (one unique string replacement) and a **toy bash** (`ls`, `cat`, `mkdir`, `cp`, `mv`, `rm`, `wc`, `head`, `pwd`, `echo`). The shell is confined to the workspace. It has no pipes, no host shell, and no network. That is already a safety default on this box; B2 adds a policy on top.
+
+The official result format is:
+
+```
+[tool:read path=README.md]
+status=ok
+…file body…
+[/tool]
+```
+
+Errors use the same opening line and `status=error`, so a missing file is visible and the loop can answer `not found` instead of crashing. The stub looks for that opening marker. A raw file body in the transcript, or a custom sentence like "I read the file", does not count.
+
+<CodeExercise id="formatToolResult" />
+
+## 3. Streaming events into a UI
+
+A headless loop is not enough to teach the harness people actually look at. Each turn should emit a small event stream a terminal or a web view could render: `text`, `tool`, `tool_result`, `final`, and a terminal `stop` with a reason. You do not need a WebSocket. A list of events is the same contract.
+
+The no-tool practice task (the desk code is already on the task card) still has to emit `final` and `stop`. The starter returns the right answer and still fails that task, because it emits nothing.
+
+## 4. Stop conditions, max turns and budgets
+
+A loop that only stops when the model says it is done will run forever on a stuck tool call. The reference harness stops on all four of:
+
+- a **final** answer (or bare text with no tool);
+- **max turns**;
+- a **budget** of lab tokens (four characters, rounded up);
+- an unrecoverable **error**.
+
+The official runner also applies a safety cap of 40 model calls so a missing `max_turns` cannot hang CI. The cap is a last resort, not the stop condition you ship. Handle tool errors (a missing file is the practice case) inside the loop: format them, append them, let the model finish.
+
+<CodeExercise id="shouldStop" />
+
+<CodeExercise id="toolResultVisible" />
+
+## 5. The lab
+
+In [lab b1](https://github.com/trapppjawww/fde-labs/tree/main/labs/b1) you write `run_harness` in `starter/harness.py`. The practice repo is **Marigold Clerk** at the fictional firm Hearth & Ledger. The sealed holdout is **Wren Invoice** at Cinder Post Workshop. Ten scripted tasks exercise read, write, edit, bash, a missing file, and a no-tool stop. The reference write-up is a short HTML page with the ten-task table.
+
+Practice: reference **10/10 in 1242 lab tokens, 22 turns**; starter **0/10**. Holdout: reference **10/10 in 1243 lab tokens, 22 turns**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. No hosted-model scores were collected. Verified locally (CI pending).
+
+When the loop is solid, [B2](/modules/b2/) adds a sandbox and approval prompts, and asks the same style of harness to survive a prompt-injected README.

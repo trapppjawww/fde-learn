@@ -37,6 +37,6 @@ That split is deliberate. If you ran the whole agent, keys included, inside a sa
 
 A jail that works once and leaves a temp directory or a container behind will bill you later (cloud) or leak the next job's files (local). The harness checks that after `teardown()` the workspace is gone and the process is not still running. `--die-with-parent` on bwrap is there so a killed lab run does not leave a stray jail.
 
-In production you will want the same discipline on VMs and hosted sandboxes: a hard TTL, no standing credit, credentials that never entered the guest. B2, later in the curriculum, goes deeper on permission prompts and a red-team repo. This module is the $0 floor those designs still have to meet.
+In production you will want the same discipline on VMs and hosted sandboxes: a hard TTL, no standing credit, credentials that never entered the guest. Module [B2](/modules/b2/) goes deeper on permission prompts and a red-team repo. This module is the $0 floor those designs still have to meet.
 
 <LabLink id="d2" tag="d2-v1">fde-labs/labs/d2 @ d2-v1</LabLink>

@@ -2,13 +2,13 @@
 
 import Editor, { loader } from "@monaco-editor/react";
 import { useState } from "react";
-import { exercises, type TestResult } from "./exerciseSuites";
+import { exercises, type Exercise, type TestResult } from "./exerciseSuites";
 
 // Load Monaco from this site's own copy (public/monaco), never a CDN.
 loader.config({ paths: { vs: "/monaco/vs" } });
 
 export function CodeExercise({ id }: { id: keyof typeof exercises }) {
-  const ex = exercises[id];
+  const ex: Exercise = exercises[id];
   const [code, setCode] = useState(ex.starter);
   const [results, setResults] = useState<TestResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
