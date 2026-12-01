@@ -16,7 +16,12 @@ const walk = (d) => readdirSync(d).forEach((f) => {
   if (statSync(p).isDirectory()) return walk(p);
   if (!/\.(tsx?|mdx?|jsx?)$/.test(p)) return;
   const text = readFileSync(p, "utf8");
-  for (const [re, what] of banned) if (re.test(text)) { console.error(`${p}: ${what}`); bad++; }
+  const isCode = /\.(tsx?|jsx?)$/.test(p);
+  for (const [re, what] of banned) {
+    // Lesson prose may name localStorage or a URL; the ban is for site code that stores or sends keys.
+    if (!isCode && (what === "browser storage" || what === "network call to an external URL")) continue;
+    if (re.test(text)) { console.error(`${p}: ${what}`); bad++; }
+  }
 });
 roots.forEach((r) => { try { walk(r); } catch {} });
 if (bad) { console.error(`\n${bad} problem(s): this site must not accept, store or send keys.`); process.exit(1); }
