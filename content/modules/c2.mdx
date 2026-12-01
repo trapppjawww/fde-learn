@@ -1,0 +1,47 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "c2-v1 · 420-trace pool and a 200-case reference golden set (108 organic failures, 12 synthetic, 121/79 dev/test) that passes the review rubric; no model calls; verified locally (CI pending)",
+  minutes: 120,
+  lab: { id: "c2", tag: "c2-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: four lessons, dataset-rubric and split exercises, lab c2-v1 (build a 200-case golden set with organic failures, provenance, and a dev/test split)." },
+  ],
+};
+
+A taxonomy is only as useful as the set you grade on. If the set is all successes, a checker that never flags a failure looks perfect. If it is all one kind of failure, you will overfit the check to that kind. This module is how to build a **golden set** that actually contains the failures you care about, without fooling yourself about where the rows came from.
+
+**The lab:** a 420-trace pool of the same planted-bug support agent as C1 (400 organic `prod_sample` traces, 250 of them failures, plus 20 synthetic traces labeled with a `synthetic_dimension`). You publish a set of at least 200 cases, with provenance, a uniform corpus version, and a dev/test split. The rubric is in the lab README; a reference set in `solution/` is one sampling that passes.
+
+## 1. Sampling production traces
+
+Start from traces you already have, not from conversations you wrote in a vacuum. In this course the "production" rows are marked `source=prod_sample`. They were generated with planted bugs so the labels are known; in a real deployment they would be a sample of live traffic, annotated the way you did in C1.
+
+A few hundred carefully chosen traces beat a random million-row dump. You want enough failures to estimate recall, and enough successes that a checker which always says "fail" cannot hide. A practical target, used in the lab, is **50–100 organic failures inside a 200+ case set**, with at least forty correct cases and at least four failure types.
+
+Do not relabel the pool as you sample. If a row's primary disagrees with the expert coding, that is a C1 problem, not a C2 one.
+
+## 2. Balance, and a split you can report on
+
+"Balanced" does not mean 50/50. It means the set is not accidentally all one type, and the **held-out test** slice still has enough failures to score recall. The lab requires a `dev` / `test` split, **no shared ids**, and at least **20 failures in test**. Dev is where you will adjust an evaluator (C3). Test is where you report. Putting the same trace in both is how a prompt tweak pretends to generalize.
+
+Stratify by label when you cut the split: a rare write-failure should not land entirely in dev. A simple rule is "sort ids inside each label, put the last 40% in test."
+
+<CodeExercise id="assignSplit" />
+
+## 3. Synthetic data, by dimension, without fooling yourself
+
+Synthetic rows are useful for a rare pattern — a policy edge, a PII shape — that you will not see 50 times in a small organic sample. They are only honest if you **label them as synthetic** and name the dimension (`synthetic_dimension`). Mixing them into the organic failure count is how you convince yourself a check works on live traffic when it only works on your template.
+
+The pool has 20 synthetic traces (some `ok`, some policy, some PII) already marked. The rubric requires every synthetic row in your set to carry a dimension. It does not require you to include synthetic rows; it requires you not to hide them if you do.
+
+When a template goes stale — the live policy changes, the phone format changes — version the corpus and retire or regenerate that dimension. A golden set without a `version` on every row cannot tell you what it is stale *against*.
+
+## 4. Provenance, versioning, and the lab
+
+Every case needs a short provenance note ("organic prod_sample from traces_pool.jsonl, corpus-v1") and one shared corpus `version`. `dataset.json` needs a name, a version, and a description of what the set is for. That is what lets someone else, including you in six months, decide whether to trust a number computed on it.
+
+<CodeExercise id="reviewDataset" />
+
+The work in the lab is selection and metadata, not writing new answers. Copy ids from the pool, assign splits, fill provenance, run `python check.py`. The reference set (`python data/make_golden.py`) is 200 cases, 108 organic failures, all seven failure types, 12 synthetic, 121/79 dev/test.
+
+<LabLink id="c2" tag="c2-v1">fde-labs/labs/c2 @ c2-v1</LabLink>

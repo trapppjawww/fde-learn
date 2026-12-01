@@ -677,4 +677,162 @@ export const exercises = {
     },
     solutionNote: "The design review asks for exactly this reasoning, with your own table's numbers.",
   },
+  cohenKappa: {
+    title: "Cohen's kappa for two codings of the same traces",
+    prompt:
+      "Write kappa(gold, pred). Both arrays are strings of the same length (two people labeling the same traces). Return Cohen's kappa: (pO - pE) / (1 - pE), where pO is the observed agreement and pE is the agreement you'd expect if both raters picked labels at the base rates. If pE is 1, return 1 when they agree on everything, otherwise 0.",
+    language: "javascript",
+    height: 200,
+    starter: "function kappa(gold, pred) {\n  let n = 0;\n  for (let i = 0; i < gold.length; i++) if (gold[i] === pred[i]) n++;\n  return n / gold.length;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return kappa;`)();
+      const close = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+      return [
+        { name: "perfect agreement is 1", ok: close(f(["a", "b", "a", "b"], ["a", "b", "a", "b"]), 1) },
+        { name: "pure chance on a balanced pair is 0", ok: close(f(["a", "a", "b", "b"], ["a", "b", "a", "b"]), 0), hint: "pO and pE are both 0.5" },
+        { name: "not the same as accuracy", ok: close(f(["a", "a", "a", "a", "b"], ["a", "a", "a", "b", "b"]), 6 / 11) && !close(f(["a", "a", "a", "a", "b"], ["a", "a", "a", "b", "b"]), 0.8), hint: "accuracy is 0.8; kappa is 6/11 because 'a' is common" },
+        { name: "empty input is 0", ok: f([], []) === 0 },
+      ];
+    },
+    solutionNote: "Accuracy looks high when one category is common. Kappa subtracts the agreement you'd get by chance at those base rates. C1's harness uses this against the expert coding.",
+  },
+
+  prioritizeModes: {
+    title: "Prioritize failure modes: harm first, then frequency",
+    prompt:
+      "Write prioritize(modes). Each mode is { id, severity, count } with severity 1 (low) to 5 (user harm). Return the ids sorted by severity descending, then count descending, then id ascending. This is the order you would fix first.",
+    language: "javascript",
+    height: 160,
+    starter: "function prioritize(modes) {\n  return modes.sort((a, b) => b.count - a.count).map(m => m.id);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return prioritize;`)();
+      const modes = [
+        { id: "missed_tool", severity: 3, count: 12 },
+        { id: "pii_leak", severity: 5, count: 4 },
+        { id: "wrong_write", severity: 5, count: 4 },
+        { id: "hallucination", severity: 4, count: 20 },
+      ];
+      const got = f(modes);
+      return [
+        { name: "severity 5 before severity 4, even if rarer", ok: got[0] === "pii_leak" || got[0] === "wrong_write" },
+        { name: "same severity, same count: id ascending", ok: JSON.stringify(got.slice(0, 2)) === JSON.stringify(["pii_leak", "wrong_write"]) },
+        { name: "then severity 4, then 3", ok: JSON.stringify(got) === JSON.stringify(["pii_leak", "wrong_write", "hallucination", "missed_tool"]) },
+        { name: "does not mutate the input", ok: modes[0].id === "missed_tool" },
+      ];
+    },
+    solutionNote: "A frequent mild miss is less urgent than a rare write to the wrong order. C1's expert taxonomy uses this order: wrong_write and pii_leak, then money, then process failures.",
+  },
+
+  reviewDataset: {
+    title: "Flag a golden set that fails the C2 rubric",
+    prompt:
+      "Write reviewDataset(cases). Each case is { id, split, source, version, provenance, primary, synthetic_dimension? }. split is 'dev' or 'test'; source is 'prod_sample' or 'synthetic'; primary is the label. Return an array of failed rule names, from: 'size' (< 200 cases or duplicate ids), 'organicFailures' (< 50 prod_sample failures), 'types' (< 4 non-ok primaries), 'okCount' (< 40 ok), 'split' (missing split, or an id in both dev and test), 'testFailures' (< 20 test failures), 'provenance' (a row missing provenance or a shared version), 'syntheticDimension' (a synthetic row with no dimension). Return [] if the set passes.",
+    language: "javascript",
+    height: 280,
+    starter: "function reviewDataset(cases) {\n  return [];\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return reviewDataset;`)();
+      const row = (o: Record<string, unknown>) => ({
+        id: "", split: "dev", source: "prod_sample", version: "v1", provenance: "pool", primary: "ok", ...o,
+      });
+      const many = (n: number, start: number, extra: Record<string, unknown>) =>
+        Array.from({ length: n }, (_, i) => row({ id: `t${start + i}`, ...extra }));
+      const good = [
+        ...many(80, 1, { primary: "ok", split: "dev" }),
+        ...many(40, 100, { primary: "ok", split: "test" }),
+        ...many(40, 200, { primary: "hallucinated_fact", split: "dev" }),
+        ...many(20, 300, { primary: "pii_leak", split: "test" }),
+        ...many(16, 400, { primary: "policy_error", split: "dev" }),
+        ...many(10, 500, { primary: "wrong_write", split: "test" }),
+        ...many(4, 600, { source: "synthetic", synthetic_dimension: "rare-pii", primary: "pii_leak", split: "dev" }),
+      ];
+      const tiny = many(8, 1, { primary: "ok" });
+      const overlap = (() => {
+        const c = good.map((x) => ({ ...x }));
+        const testCase = c.find((x) => x.split === "test")!;
+        const devCase = c.find((x) => x.split === "dev")!;
+        devCase.id = testCase.id;
+        return c;
+      })();
+      const synMissing = good.map((c, i) => c.source === "synthetic" && i === good.length - 1 ? { ...c, synthetic_dimension: "" } : c);
+      const has = (arr: string[], name: string) => Array.isArray(arr) && arr.includes(name);
+      return [
+        { name: "a set that meets the rubric has no findings", ok: Array.isArray(f(good)) && f(good).length === 0 },
+        { name: "8 cases fail size", ok: has(f(tiny), "size") },
+        { name: "an id in dev and test fails split", ok: has(f(overlap), "split") },
+        { name: "synthetic without a dimension is flagged", ok: has(f(synMissing), "syntheticDimension") },
+      ];
+    },
+    solutionNote: "This is the C2 rubric in miniature. The lab also requires a name, version and description on dataset.json, which this function does not see.",
+  },
+
+  assignSplit: {
+    title: "Cut a dev/test split that does not leak ids",
+    prompt:
+      "Write assignSplit(cases, testFraction). cases is [{ id, primary }]. Put the last testFraction (rounded) of each primary, after sorting that primary's ids ascending, into test; the rest into dev. Return { dev, test } as arrays of ids, each sorted. Every id appears once.",
+    language: "javascript",
+    height: 200,
+    starter: "function assignSplit(cases, testFraction) {\n  const ids = cases.map(c => c.id);\n  const n = Math.round(ids.length * testFraction);\n  return { dev: ids.slice(n), test: ids.slice(0, n) };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return assignSplit;`)();
+      const cases = [
+        { id: "t3", primary: "ok" }, { id: "t1", primary: "ok" }, { id: "t2", primary: "ok" }, { id: "t4", primary: "ok" },
+        { id: "t8", primary: "pii_leak" }, { id: "t7", primary: "pii_leak" },
+      ];
+      const r = f(cases, 0.5);
+      const setEq = (a: string[], b: string[]) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...b].sort());
+      const dev = new Set(r.dev), test = new Set(r.test);
+      const overlap = [...dev].some((id) => test.has(id));
+      const all = new Set([...r.dev, ...r.test]);
+      return [
+        { name: "ok ids: last half of t1,t2,t3,t4 go to test", ok: setEq(r.test.filter((id: string) => id <= "t4"), ["t3", "t4"]) },
+        { name: "pii ids: last half of t7,t8 goes to test", ok: r.test.includes("t8") && r.dev.includes("t7") },
+        { name: "no id in both splits", ok: !overlap },
+        { name: "every id appears once", ok: all.size === 6 && r.dev.length + r.test.length === 6 },
+      ];
+    },
+    solutionNote: "Stratify by label so a rare failure is not all in dev. C2's reference set uses the same idea (about 40% of each type in test).",
+  },
+
+  confusionStats: {
+    title: "Precision, recall, kappa — fail class as the positive",
+    prompt:
+      "Write stats(goldPass, predPass). Both are booleans of the same length; true means the check passed (no failure). Treat a failure (false) as the positive class. Return { accuracy, precisionFail, recallFail, kappa } as numbers. kappa is Cohen's kappa on the labels 'pass'/'fail'. If a denominator is 0, that field is 0.",
+    language: "javascript",
+    height: 260,
+    starter: "function stats(goldPass, predPass) {\n  let n = 0;\n  for (let i = 0; i < goldPass.length; i++) if (goldPass[i] === predPass[i]) n++;\n  return { accuracy: n / goldPass.length, precisionFail: 0, recallFail: 0, kappa: 0 };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return stats;`)();
+      const close = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+      const a = f([false, false, true, true], [false, false, true, true]);
+      const b = f([false, false, true, true], [false, false, false, false]);
+      const c = f([false, false, true, true], [true, true, true, true]);
+      return [
+        { name: "perfect: all fields 1", ok: a && close(a.accuracy, 1) && close(a.precisionFail, 1) && close(a.recallFail, 1) && close(a.kappa, 1) },
+        { name: "always-fail: recall 1 but kappa 0", ok: b && close(b.recallFail, 1) && close(b.kappa, 0), hint: "a constant-NO judge has recall 1 and is not aligned" },
+        { name: "always-pass: recall 0", ok: c && close(c.recallFail, 0) },
+        { name: "accuracy is not enough by itself", ok: b && !close(b.accuracy, 1) },
+      ];
+    },
+    solutionNote: "C3's harness scores fail-class recall (did we catch the bad answers?) and kappa (are we better than a constant-NO judge?). Align on dev, report these on test.",
+  },
+
+  positionBias: {
+    title: "Drop a pairwise judgment that flipped when you swapped sides",
+    prompt:
+      "Write consistentWinner(whenALeft, whenBLeft). Each value is 'A' or 'B': which answer the judge picked when that one was shown first (on the left). Return 'A' or 'B' if the preference stayed the same after the swap, or null if it flipped (position bias).",
+    language: "javascript",
+    height: 120,
+    starter: "function consistentWinner(whenALeft, whenBLeft) {\n  return whenALeft;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return consistentWinner;`)();
+      return [
+        { name: "A wins both orders", ok: f("A", "A") === "A" },
+        { name: "B wins both orders", ok: f("B", "B") === "B" },
+        { name: "prefers the left side both times: null", ok: f("A", "B") === null },
+        { name: "prefers the right side both times: null", ok: f("B", "A") === null },
+      ];
+    },
+    solutionNote: "Pairwise LLM judges often prefer the first (or left) answer. Swap the order and drop flips, or skip pairwise and use a binary single-item judge, as C3 does.",
+  },
 } satisfies Record<string, Exercise>;

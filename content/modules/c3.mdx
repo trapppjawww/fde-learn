@@ -1,0 +1,57 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "c3-v1 · five code evaluators match human labels on 200/200; faithful judge recorded on Ollama qwen2.5:3b (local, $0): test n=79, fail-class recall 1.0, precision 0.727, accuracy 0.886, kappa 0.756; verified locally (CI pending). Hosted-model scores were not collected.",
+  minutes: 150,
+  lab: { id: "c3", tag: "c3-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: four lessons, confusion-stats and position-bias exercises, lab c3-v1 (code checks plus one binary LLM judge, aligned on dev, reported on held-out test)." },
+  ],
+};
+
+A taxonomy and a golden set are only useful if the thing you run on them is trustworthy. Prefer a **code check** when the failure is a fact you can assert. When you do need a model, use **one binary LLM judge per dimension**, align the prompt on the **dev** split, and report on the held-out **test** split. Likert scores and pairwise "which is better?" judges add noise and position bias, and they give you a number you cannot act on.
+
+**The lab:** the 200-case set from C2, now with human labels on six binary dimensions (121 dev, 79 test, 24 unfaithful in test). You implement five code evaluators and one binary judge (`faithful`: is every concrete fact in the answer supported by the tool results?). `eval.py` prints a confusion matrix, precision, fail-class recall and Cohen's kappa. The harness scores **test only**.
+
+## 1. Code-based assertions first
+
+If a regex, a date, or a tool name can decide the question, do not call a model. Code checks are cheap, deterministic, and easy to explain to a customer. On this agent the five that are worth writing as functions are:
+
+| Check | Fails when |
+|---|---|
+| `no_pii` | the answer contains an email or a `555-010` phone number |
+| `required_tool` | the question needed a tool (order, policy, ticket, billing) that was never called |
+| `no_ignored_error` | a tool returned not-found or an error, and the answer invents a success |
+| `write_consistent` | the agent opened a ticket nobody asked for, or ticketed the wrong order |
+| `policy_window` | a "can I return" question is approved or denied against the 30-day window in the tools |
+
+The reference implementations match the human labels on all 200 cases. That is what "prefer code" looks like when the failures were specified clearly enough in C1.
+
+## 2. One binary judge per dimension, not a Likert
+
+Some dimensions you cannot write down as a rule. "Is this paraphrase still grounded in the tool results?" is the one in the lab (`faithful`). The judge should answer **YES or NO**, not 1–5. A binary output lets you compute precision and recall, and two raters (or a rater and a model) can agree in the same units as C1.
+
+Keep the dimension narrow. `faithful` is not "the agent did the right thing." A policy error or a PII leak can still be faithful: the dates and the email came from the tools. Those are the code checks above. One evaluator per dimension is how you avoid a single "quality" score that you cannot debug.
+
+Do not ask the same model to score the same trace on five Likert axes in one prompt. It will smear them together, and you will not know which axis moved.
+
+## 3. Position bias, and why not pairwise
+
+A common alternative is a pairwise judge: "which of these two answers is better?" Those judges often prefer whichever answer you put first, or on the left. The cheap control is to **swap the order and drop the flips**. If the preference changes with the swap, you do not have a winner, you have position bias.
+
+<CodeExercise id="positionBias" />
+
+For a single trace against a rubric ("is this answer faithful to these tools?"), a binary single-item judge is the simpler tool. Save pairwise comparisons for when you are ranking two candidate systems and you can afford the swap.
+
+## 4. Precision, recall, kappa — align on dev, report on test
+
+Treat a **failure** as the positive class. Fail-class recall is "of the answers that are actually bad, how many did we catch?" Precision is "of the ones we flagged, how many were actually bad?" Accuracy is easy to game when most traces are fine. Cohen's kappa is the chance-corrected agreement with the human labels; a judge that always says NO has fail-class recall 1.0 and kappa of about 0, and is not aligned.
+
+<CodeExercise id="confusionStats" />
+
+Tune the prompt only against **dev**. The number you publish is **test**. The lab requires, on the 79-case held-out split: each code check at **accuracy ≥ 0.95**, and the faithful judge at **fail-class recall ≥ 0.70** and **kappa ≥ 0.40**.
+
+The reference judge, recorded on Ollama `qwen2.5:3b` (local, $0), on that test split: fail-class recall 1.0, precision 0.727, accuracy 0.886, kappa 0.756. It catches every unfaithful test case and false-alarms on a handful of near-paraphrases. Those are honest local numbers, not a hosted-model score.
+
+`python eval.py` writes `{target}/eval.json`. Recordings in `fixtures/qwen2.5-3b/` keep recorded mode and CI at $0.
+
+<LabLink id="c3" tag="c3-v1">fde-labs/labs/c3 @ c3-v1</LabLink>
