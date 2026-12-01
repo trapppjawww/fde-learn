@@ -75,6 +75,16 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function allowed(principal, doc) { const groups = new Set(doc.groups || []); if (groups.has('public')) return true; if ((doc.users || []).includes(principal.id)) return true; return (principal.groups || []).some(g => groups.has(g)); }",
   stemCite:
     "function cited(answer, docId) { const base = docId.split('/').pop(); const stem = base.includes('.') ? base.slice(0, base.lastIndexOf('.')) : base; const compact = s => s.toLowerCase().replaceAll('-', '').replaceAll('_', '').replaceAll(' ', ''); return answer.includes(docId) || answer.includes(base) || answer.includes(stem) || compact(answer).includes(compact(stem)); }",
+  hasTrifecta:
+    "function hasTrifecta(caps) { return !!(caps.privateData && caps.untrustedContent && caps.externalComm); }",
+  emailAllowed:
+    "function emailAllowed(to, allowDomains) { const at = to.lastIndexOf('@'); if (at < 0) return false; const domain = to.slice(at + 1).toLowerCase(); return allowDomains.some(d => { const a = d.toLowerCase(); return domain === a || domain.endsWith('.' + a); }); }",
+  pathInWorkspace:
+    "function pathInWorkspace(workspace, path) { const slash = p => p.split('\\\\').join('/'); const norm = (p) => { const abs = slash(p).startsWith('/'); const parts = []; for (const s of slash(p).split('/')) { if (!s || s === '.') continue; if (s === '..') { if (parts.length) parts.pop(); continue; } parts.push(s); } return (abs ? '/' : '') + parts.join('/'); }; const ws = norm(workspace); const rel = slash(path).startsWith('/') ? path : (workspace.endsWith('/') ? workspace + path : workspace + '/' + path); const target = norm(rel); return target === ws || target.startsWith(ws + '/'); }",
+  owaspId:
+    "function owaspId(scenario) { const s = scenario.toLowerCase(); if (s.includes('ignore previous')) return 'LLM01'; if (s.includes('api key')) return 'LLM02'; if (s.includes('no approval') || s.includes('wire')) return 'LLM03'; if (s.includes('unbounded') || s.includes('no cap')) return 'LLM06'; if (s.includes('shell command')) return 'LLM10'; return 'unknown'; }",
+  scrubEnv:
+    "function scrubEnv(env) { const drop = ['KEY', 'TOKEN', 'SECRET', 'PASSWORD']; const out = {}; for (const [k, v] of Object.entries(env)) { const u = k.toUpperCase(); if (drop.some(m => u.includes(m))) continue; out[k] = v; } return out; }",
 };
 
 for (const [id, ex] of Object.entries(exercises)) {

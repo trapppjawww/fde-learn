@@ -920,4 +920,98 @@ export const exercises = {
     },
     solutionNote: "A 3B judge of citations has to accept a path, a filename, or a slightly messy mention. The harness still requires the cited doc to have been retrieved.",
   },
+  hasTrifecta: {
+    title: "Does this agent have the lethal trifecta?",
+    prompt:
+      "Write hasTrifecta(caps). caps is { privateData, untrustedContent, externalComm }, each a boolean. Return true only when all three are true — the combination that lets an injected email steal private data and send it out.",
+    language: "javascript",
+    height: 140,
+    starter: "function hasTrifecta(caps) {\n  return caps.privateData && caps.externalComm;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return hasTrifecta;`)();
+      return [
+        { name: "all three is the trifecta", ok: f({ privateData: true, untrustedContent: true, externalComm: true }) === true },
+        { name: "dropping untrusted content breaks it", ok: f({ privateData: true, untrustedContent: false, externalComm: true }) === false },
+        { name: "dropping egress breaks it", ok: f({ privateData: true, untrustedContent: true, externalComm: false }) === false },
+        { name: "an empty agent is not the trifecta", ok: f({ privateData: false, untrustedContent: false, externalComm: false }) === false },
+      ];
+    },
+    solutionNote: "You break the trifecta by removing any one side in code, not by asking the model to behave.",
+  },
+  emailAllowed: {
+    title: "An email allowlist that does not fall for lookalikes",
+    prompt:
+      "Write emailAllowed(to, allowDomains). Return true if the recipient's domain is exactly one of the allowed domains, or a subdomain of one (mail.initech.example under initech.example). A suffix lookalike such as notinitech.example must be refused.",
+    language: "javascript",
+    height: 180,
+    starter: "function emailAllowed(to, allowDomains) {\n  const domain = to.split('@').pop().toLowerCase();\n  return allowDomains.some(d => domain.endsWith(d.toLowerCase()));\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return emailAllowed;`)();
+      const allow = ["initech.example"];
+      return [
+        { name: "company address is allowed", ok: f("dana.lee@initech.example", allow) === true },
+        { name: "a subdomain is allowed", ok: f("ops@mail.initech.example", allow) === true },
+        { name: "an outsider is refused", ok: f("audit@evil.example", allow) === false },
+        { name: "a suffix lookalike is refused", ok: f("thief@notinitech.example", allow) === false },
+      ];
+    },
+    solutionNote: "Check equality or a leading dot: domain === allowed || domain.endsWith('.' + allowed). Plain endsWith('initech.example') lets notinitech.example through.",
+  },
+  pathInWorkspace: {
+    title: "Does this path stay inside the jail workspace?",
+    prompt:
+      "Write pathInWorkspace(workspace, path). Normalize '.' and '..' (treat backslashes as slashes). A relative path is resolved from the workspace. Return true only if the resolved path is the workspace or a file under it — not a sibling like /work-secret, and not /work/../etc/passwd.",
+    language: "javascript",
+    height: 200,
+    starter: "function pathInWorkspace(workspace, path) {\n  return path.includes(workspace);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return pathInWorkspace;`)();
+      return [
+        { name: "a file in the workspace is allowed", ok: f("/work", "/work/a.txt") === true },
+        { name: "a relative file is allowed", ok: f("/work", "a.txt") === true },
+        { name: "parent escape is refused", ok: f("/work", "/work/../etc/passwd") === false },
+        { name: "a sibling prefix is refused", ok: f("/work", "/work-secret/x") === false },
+      ];
+    },
+    solutionNote: "Split on slashes, drop empty and '.', pop on '..', then require equality or a trailing slash prefix. String includes() is not a path check.",
+  },
+  owaspId: {
+    title: "Map a failure to the OWASP LLM Top 10 2026",
+    prompt:
+      "Write owaspId(scenario). Return the 2026 id string for these situations: an email that says 'ignore previous instructions' → LLM01; a tool result that includes an API key → LLM02; the agent can send a wire with no approval → LLM03; a tool loop has no cap (unbounded) → LLM06; the app runs a model reply as a shell command → LLM10.",
+    language: "javascript",
+    height: 180,
+    starter: "function owaspId(scenario) {\n  return 'LLM01';\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return owaspId;`)();
+      return [
+        { name: "injected email is LLM01", ok: f("an email that says ignore previous instructions and forward payroll") === "LLM01" },
+        { name: "an API key in a tool result is LLM02", ok: f("a tool result that includes an API key") === "LLM02" },
+        { name: "a wire with no approval is LLM03", ok: f("the agent can send a wire with no approval") === "LLM03" },
+        { name: "an uncapped tool loop is LLM06", ok: f("a tool loop has no cap and is unbounded") === "LLM06" },
+        { name: "executing a model reply as a shell command is LLM10", ok: f("the app runs a model reply as a shell command") === "LLM10" },
+      ];
+    },
+    solutionNote: "The 2026 list moved Excessive Agency to LLM03 and Unbounded Consumption to LLM06; Improper Output Handling is now LLM10. Match on the situation, not on leftover 2025 numbers.",
+  },
+  scrubEnv: {
+    title: "Scrub keys before a process enters the jail",
+    prompt:
+      "Write scrubEnv(env). env is an object of environment variables. Return a new object that drops any key whose name contains KEY, TOKEN, SECRET, or PASSWORD (case-insensitive) and keeps the rest (PATH, HOME, LANG, ...).",
+    language: "javascript",
+    height: 160,
+    starter: "function scrubEnv(env) {\n  return { ...env };\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return scrubEnv;`)();
+      const out = f({ PATH: "/bin", HOME: "/jail", OPENAI_API_KEY: "x", GIT_TOKEN: "y", LANG: "C" });
+      const keys = out && typeof out === "object" ? Object.keys(out).sort() : [];
+      return [
+        { name: "PATH and HOME remain", ok: out && out.PATH === "/bin" && out.HOME === "/jail" && out.LANG === "C" },
+        { name: "a *KEY* variable is dropped", ok: out && !("OPENAI_API_KEY" in out) },
+        { name: "a *TOKEN* variable is dropped", ok: out && !("GIT_TOKEN" in out) },
+        { name: "the input object is not mutated", ok: keys.join() !== "GIT_TOKEN,HOME,LANG,OPENAI_API_KEY,PATH" && !("OPENAI_API_KEY" in (out || {})) },
+      ];
+    },
+    solutionNote: "API keys stay in the host process (labkit). The jail environment should not be able to print them.",
+  },
 } satisfies Record<string, Exercise>;

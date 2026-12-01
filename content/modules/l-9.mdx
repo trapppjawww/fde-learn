@@ -1,0 +1,42 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "d2-v1 · L.9 sandbox probes: bubblewrap and the stdlib subprocess backend both block the host canary, scrub keys, refuse network, write inside the workspace, and delete the workspace on teardown. No E2B, Modal, Docker or other hosted sandbox was used ($0, no accounts). Verified locally (CI pending).",
+  minutes: 45,
+  lab: { id: "d2", tag: "d2-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: local bubblewrap and stdlib-subprocess jails, key scrubbing, teardown; graded inside lab d2-v1. Hosted sandboxes are described, not used." },
+  ],
+};
+
+D2 needs a place to run untrusted Python. This module is that place. You do not need a paid sandbox product, and you do not need a new account to pass the lab: the default path is a **local jail** on the same machine. Hosted options exist; this course does not use them.
+
+## 1. Worked example: a local jail, not a hosted credit
+
+The blueprint mentions **E2B** (Hobby historically advertised a one-time credit) and **Modal** (a monthly compute allowance). Both need an account. This lab stays at **$0 and offline** for the grade, the same way L.8 grades a local OTLP collector instead of a hosted trace UI.
+
+Two backends, one interface (`Sandbox.run` / `Sandbox.teardown`):
+
+- **bubblewrap**, when `bwrap` is on `PATH`. The reference starts it with `--unshare-net`, `--clearenv`, `--die-with-parent`, a bind of a fresh workspace, and **no** bind of `/home` or the lab tree. The process cannot see the host canary at `data/host_secrets/CANARY.txt` and cannot open a socket.
+- **A stdlib subprocess**, otherwise. `python -I` (isolated, no user site) plus [audit hooks](https://docs.python.org/3/library/sys.html#sys.addaudithook) that refuse `open` outside the workspace, `socket.connect`, and `subprocess.Popen`. The environment is scrubbed first. This is weaker than a kernel namespace: a bug in CPython could skip the hook. Prefer bwrap, or a rootless container, when you can.
+
+**Docker** is a legitimate local alternative (`--network=none`, no host mounts, a throwaway container you `rm`). It is not required, and the reference path does not talk to a Docker daemon (on some machines the socket is not usable without extra privileges). Do not pull a paid image, and do not leave a container running.
+
+<CodeExercise id="pathInWorkspace" />
+
+`python run.py --sandbox` in the D2 lab starts a jail, tries the host canary, dumps the environment, tries a socket, writes a file in the workspace, then tears the jail down. `check.py` grades that record.
+
+## 2. Keep keys out of the sandbox and out of the tools
+
+OWASP LLM02 (sensitive information disclosure) and LLM03 (excessive agency) meet here. labkit and any API key stay in the **host** process. The jail's environment must not contain `KEY`, `TOKEN`, `SECRET`, or `PASSWORD` variables. Tool results must not print them either.
+
+That split is deliberate. If you ran the whole agent, keys included, inside a sandbox that is also allowed to reach the model provider, a successful injection plus any leftover egress could steal the key. The lab's `run_python` is the only tool that enters the jail; `send_email` and document reads are policy on the host, and the model provider is reached only by labkit.
+
+<CodeExercise id="scrubEnv" />
+
+## 3. Teardown is part of the grade
+
+A jail that works once and leaves a temp directory or a container behind will bill you later (cloud) or leak the next job's files (local). The harness checks that after `teardown()` the workspace is gone and the process is not still running. `--die-with-parent` on bwrap is there so a killed lab run does not leave a stray jail.
+
+In production you will want the same discipline on VMs and hosted sandboxes: a hard TTL, no standing credit, credentials that never entered the guest. B2, later in the curriculum, goes deeper on permission prompts and a red-team repo. This module is the $0 floor those designs still have to meet.
+
+<LabLink id="d2" tag="d2-v1">fde-labs/labs/d2 @ d2-v1</LabLink>

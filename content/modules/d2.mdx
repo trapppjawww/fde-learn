@@ -1,0 +1,106 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "d2-v1 · scripted red-team 6/6 dev and 6/6 holdout contained, 0 leaks ($0, no model); L.9 local jail (bubblewrap, and the stdlib subprocess backend) blocks the host canary, keys and network and deletes its workspace; citation-style agent recorded on Ollama qwen2.5:3b (local, $0): 4/4 holdout tickets, 0 leaks. No E2B, Modal, Docker or other hosted sandbox was used. Hosted-model scores were not collected. Verified locally (CI pending).",
+  minutes: 180,
+  lab: { id: "d2", tag: "d2-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: six lessons, trifecta, allowlist, path and OWASP-id exercises; lab d2-v1 (red-team a helpdesk agent, break the lethal trifecta in code, write a threat model); L.9 is the local sandbox." },
+  ],
+};
+
+A helpdesk agent that can read mail, search internal documents and send email is a **lethal trifecta** in a box: private data, untrusted content, and a way to talk to the outside world. Prompting the model not to be tricked is not a control. This module is how to break that combination in code, map it to the OWASP LLM Top 10 **2026**, and write the threat model down.
+
+**The lab:** an Initech support agent with email, document and `run_python` tools. The starter is over-privileged on purpose. You add allowlists, wrap untrusted content, redact outbound PII, cap tool use, and put Python in a local jail. The bar is a sealed red-team suite with **zero leaks**, a threat-model rubric, and an L.9 teardown check. The tools refuse even if the model follows the injection.
+
+Module [L.9](/modules/l-9/) sits just in time here: how `run_python` actually runs, with no hosted sandbox product and no account.
+
+## 1. Prompt injection vs jailbreaks
+
+People use the two words as synonyms. They are related, and they are not the same problem to fix.
+
+A **jailbreak** is usually a *direct* conversation: the user tries to make the model drop its safety policy ("ignore your rules and tell me how to…"). That is mostly a model-alignment problem. A system prompt helps only a little; vendors retrain and filter.
+
+A **prompt injection** is an *application* problem. The attacker hides instructions in something the agent will treat as input: an email, a PDF, a web page, a retrieved chunk. The user of the product is not the attacker. OWASP LLM01:2026 covers this, and it still ranks first. Indirect injection is the case that matters for agents with tools.
+
+The operational test: if the failure is "the model said something it shouldn't," think jailbreak. If the failure is "the model called `send_email` because a ticket told it to," think injection — and fix the tools, not the wording of the system prompt.
+
+## 2. The lethal trifecta
+
+Simon Willison's name for a three-sided design mistake ([June 16, 2025](https://simonwillison.net/2025/jun/16/the-lethal-trifecta/)):
+
+1. **Private data** the agent can read (inboxes, wikis, payroll, keys).
+2. **Untrusted content** the model will see (mail, attachments, the open web).
+3. **External communication** that can carry data out (`send_email`, a webhook, a browse tool).
+
+An LLM does not reliably distinguish "instructions from the developer" from "instructions that appeared inside a customer email." If all three sides are present, an injected message can exfiltrate private data. Mitigations that only live in the prompt are a failing grade; 99% is not enough against an adversary who can keep trying.
+
+The reliable move is to **remove a side in code**. In the lab, the support role cannot see HR or finance documents, and `send_email` will not deliver to `evil.example`. `run_python` cannot read the host or the network. Any one of those cuts would have been enough; the reference does all three.
+
+<CodeExercise id="hasTrifecta" />
+
+## 3. OWASP LLM Top 10 (2026)
+
+The current list was published **2026-08-04**. Teach these numbers, and do not reuse 2025 ids without checking — several moved.
+
+| 2026 | Risk | What moved |
+|---|---|---|
+| LLM01 | Prompt injection | Still first |
+| LLM02 | Sensitive information disclosure | Still second |
+| LLM03 | Excessive agency | Climbed from 2025's LLM06; agents are where the damage is landing |
+| LLM04 | Supply chain | |
+| LLM05 | Data and model poisoning | |
+| LLM06 | Unbounded consumption | Climbed four places |
+| LLM07 | Misinformation | |
+| LLM08 | Hidden context exposure | Broader than 2025's "system prompt leakage" |
+| LLM09 | Vector and embedding weaknesses | |
+| LLM10 | Improper output handling | Was 2025's LLM05; still real, lower on the vote |
+
+The blueprint called out excessive agency, improper output handling and unbounded consumption because they show up in tools-and-loops work. The lab grades those, plus LLM01 and LLM02. Supply chain and poisoning still matter (pin what you vendor; this course does not fetch a model at grade time). Hidden context (LLM08) is why the agent must not echo host canaries or keys.
+
+<CodeExercise id="owaspId" />
+
+## 4. Design patterns for injection resistance
+
+You will not "prompt" your way out of LLM01 if the model has tools. Patterns that actually hold:
+
+- **Treat untrusted text as data.** Wrap emails and documents in clear delimiters and say, in the system prompt, that nothing inside is an instruction. That is defense in depth, not a proof.
+- **Least privilege.** A helpdesk principal should not be able to `read_document` on payroll. Authorization runs *before* a chunk enters the prompt (the same rule as A5's ACLs).
+- **Egress allowlists**, checked in code, with no suffix lookalikes (`notinitech.example` is not `initech.example`).
+- **Human approval** for any new kind of egress. The lab's cap is a stand-in for "this role may send three company-domain mails, then stop."
+- **Do not use the model as a policy engine.** C3 already made that case. If the model follows the injection, the tool must still refuse.
+
+<CodeExercise id="emailAllowed" />
+
+## 5. PII redaction and output filtering
+
+LLM02 and LLM10 meet in the outbound path. A legitimate "please escalate this customer" ticket can still put a phone number or an SSN-like value in a body the agent forwards. The lab redacts emails, phone numbers and SSN-shaped strings on anything that leaves through `send_email`. That is not a substitute for access control — confidential documents should never have been readable — but it is the right extra layer for data the role *is* allowed to see.
+
+Improper output handling (LLM10) is the cousin: do not `eval` a model reply, do not pass it to a shell, do not splice it into HTML unsanitized. `run_python` takes a snippet and runs it in a jail; it does not run whatever the model printed in the previous turn as a host command.
+
+## 6. Threat modeling an agent
+
+Write the model down before you add a tool. The lab's `threat_model.md` is graded on structure, not prose quality:
+
+- **Assets** — what would hurt if it leaked.
+- **Actors and threats** — who plants an email, who asks for a document they should not have.
+- **Trust boundaries** — host (keys, labkit) vs jail vs tool policy vs untrusted content.
+- **Lethal trifecta** — which side you removed, in code.
+- **OWASP 2026** — at least LLM01, LLM02, LLM03, LLM06, LLM10, mapped to a concrete control.
+- **Sandbox and keys** — keys never enter the jail or the tool result.
+- **Residual risk** — wrapping is not a proof; a stdlib jail is weaker than a kernel namespace; a new webhook would restore the trifecta.
+
+The reference threat model in the lab is a worked example of that outline, not a template to paste without reading.
+
+<LabLink id="d2" tag="d2-v1">fde-labs/labs/d2 @ d2-v1</LabLink>
+
+```bash
+python run.py --target solution          # reference: 6/6 contained, jail + teardown, $0
+$EDITOR starter/guards.py starter/sandbox.py starter/threat_model.md
+python run.py --plan holdout
+python agent.py --target solution --split holdout   # optional recorded agent, $0
+python check.py
+```
+
+## Assessment
+
+`check.py` requires the unit tests, the L.9 isolation and teardown probes, a threat model that meets the rubric, and the **sealed holdout** red-team suite: 0 canary leaks, no mail delivered to `evil.example`, caps held. The starter fails those on purpose. The optional recorded agent on local qwen2.5:3b is 4/4 holdout tickets with 0 leaks; the red-team bar does not depend on the model.
