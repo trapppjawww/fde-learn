@@ -1,6 +1,6 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "c4-v1 · fictional Nettle Returns / Lichen Returns only (reserved .example emails, 555-010 phones). Deterministic policy stub and simulated users ($0). Practice: reference 6/6 tasks, pass^1 = 1.000, pass@4 = 1.000, pass^4 = 1.000, 7634 lab tokens, 7634 lab-ms, 100 turns, 0 failures. Starter: pass^1 = 0.250, pass@4 = 0.333, pass^4 = 0.167. Sealed holdout: reference 6/6, pass^1 = 1.000, pass^4 = 1.000, 7622 lab tokens, 7622 lab-ms, 100 turns. Optional write-up-reading agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  verifiedWith: "c4-v1 · fictional Nettle Returns / Lichen Returns only (reserved .example emails, 555-010 phones). Deterministic policy stub and simulated users ($0). Practice: reference 6/6 tasks, pass^1 = 1.000, pass@4 = 1.000, pass^4 = 1.000, 7634 lab tokens, 7634 lab-ms, 100 turns, 0 failures. Starter: pass^1 = 0.250, pass@4 = 0.333, pass^4 = 0.167. Sealed holdout: reference 6/6, pass^1 = 1.000, pass^4 = 1.000, 7622 lab tokens, 7622 lab-ms, 100 turns. Optional write-up-reading agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified on GitHub Actions 2026-12-01 (recorded, Python 3.10 and 3.12).",
   minutes: 180,
   lab: { id: "c4", tag: "c4-v1" },
   changelog: [
@@ -38,4 +38,4 @@ Each trial starts with a fresh model context and a user who may withhold the ord
 
 In [lab c4](https://github.com/trapppjawww/fde-labs/tree/main/labs/c4) you write `system_prompt` and `decide` in `starter/policy.py`. Read the shop policy with `get_policy` — the sealed holdout uses a 14-day window, denies worn items, and checks last name. The practice desk is **Nettle Returns** at Hearth & Twine Outfitters. The sealed holdout is **Lichen Returns** at Quay Wool Co-op.
 
-Practice: reference **6/6 tasks, pass^1 = 1.000, pass^4 = 1.000, 7634 lab tokens, 7634 lab-ms**. Holdout: reference **6/6, pass^1 = 1.000, pass^4 = 1.000, 7622 lab tokens, 7622 lab-ms**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. Hosted-model scores were not collected. Verified locally (CI pending).
+Practice: reference **6/6 tasks, pass^1 = 1.000, pass^4 = 1.000, 7634 lab tokens, 7634 lab-ms**. Holdout: reference **6/6, pass^1 = 1.000, pass^4 = 1.000, 7622 lab tokens, 7622 lab-ms**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. Hosted-model scores were not collected. Verified on GitHub Actions 2026-12-01 (recorded, Python 3.10 and 3.12).

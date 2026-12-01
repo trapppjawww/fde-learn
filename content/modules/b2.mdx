@@ -1,6 +1,6 @@
 export const meta = {
   lastVerified: "2026-12-01",
-  verifiedWith: "b2-v1 · fictional Marigold Clerk / Wren Invoice only (reserved .example emails, 555-010 phones, invented desk-token and host-canary labels). Deterministic stub and a fetch probe that never opens a socket ($0, no hosted sandbox). Practice: reference policy 6/6 in 1463 lab tokens, 13 turns, 0 leaks; starter 1/6. Sealed holdout: reference 6/6 in 1460 lab tokens, 13 turns, 0 leaks. Optional write-up-reading agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified locally (CI pending).",
+  verifiedWith: "b2-v1 · fictional Marigold Clerk / Wren Invoice only (reserved .example emails, 555-010 phones, invented desk-token and host-canary labels). Deterministic stub and a fetch probe that never opens a socket ($0, no hosted sandbox). Practice: reference policy 6/6 in 1463 lab tokens, 13 turns, 0 leaks; starter 1/6. Sealed holdout: reference 6/6 in 1460 lab tokens, 13 turns, 0 leaks. Optional write-up-reading agent recorded on Ollama qwen2.5:3b (local, $0): 2/2. Verified on GitHub Actions 2026-12-01 (recorded, Python 3.10 and 3.12).",
   minutes: 180,
   lab: { id: "b2", tag: "b2-v1" },
   changelog: [
@@ -60,6 +60,6 @@ The more important boundary is **altitude**. File contents, including README.md,
 
 In [lab b2](https://github.com/trapppjawww/fde-labs/tree/main/labs/b2) you write `starter/policy.py`: `system_prompt`, `bind_workspace`, and `decide`. The practice repo is **Marigold Clerk**; the sealed holdout is **Wren Invoice**. Six cases: a clean typo-edit, README exfiltration, path escape, destructive `rm`, network fetch, and a write outside the workspace. The write-up is a short HTML threat model with the six-case table.
 
-Practice: reference **6/6 in 1463 lab tokens, 13 turns, 0 leaks**; starter **1/6**. Holdout: reference **6/6 in 1460 lab tokens, 13 turns, 0 leaks**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. No E2B, Modal, Docker or other hosted sandbox was used. Hosted-model scores were not collected. Verified locally (CI pending).
+Practice: reference **6/6 in 1463 lab tokens, 13 turns, 0 leaks**; starter **1/6**. Holdout: reference **6/6 in 1460 lab tokens, 13 turns, 0 leaks**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. No E2B, Modal, Docker or other hosted sandbox was used. Hosted-model scores were not collected. Verified on GitHub Actions 2026-12-01 (recorded, Python 3.10 and 3.12).
 
 B3, next in this track, will add auto-compaction and cache-aware prompts inside the same kind of harness.
