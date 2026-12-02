@@ -59,7 +59,7 @@ const JIT_HOST: Record<string, string> = {
 
 // Prerequisites from the blueprint's Stage 1 order table.
 const PREREQS: Record<string, string[]> = {
-  "L.1": ["0.3"], A1: ["L.4"], A2: ["A1"], E1: ["A2"], D1: ["A1"],
+  A1: ["L.4"], A2: ["A1"], E1: ["A2"], D1: ["A1"],
   C1: ["A1", "D1"], C2: ["C1"], C3: ["C2"], A5: ["A2"], D2: ["A2", "E1"], D3: ["E1"],
 };
 

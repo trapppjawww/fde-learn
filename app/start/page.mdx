@@ -1,30 +1,30 @@
 import Link from "next/link";
 
-export const metadata = { title: "Start here: L-min" };
+export const metadata = { title: "Set up your workspace" };
 
-# Start here: L-min
+# Set up your workspace
 
-**About 1–2 hours. $0 is fine.** L-min is the only setup you need before the first lab. Everything else
-(devcontainers, local models, tracing, sandboxes, deploys, CI) arrives *just in time*, inside the module that first
-needs it.
-
-<NoKeysHere />
+**About 90 minutes. $0 is fine.** This is the setup you need before the first lab if you already ship
+code. If you are new to production engineering, do the
+<Link href="/modules/t0-3/">basics check</Link> first, then come back here. Everything else
+(dev environments, local models, tracing, sandboxes, deploys, CI) arrives when the module that
+needs it says so, under *Set up when you need it* in the menu.
 
 ## What you'll have at the end
 
 - Your own **public** copy of the starter labs (private is an alternative), with secrets kept out of git, **repo push protection turned on explicitly**, Actions enabled, and gitleaks installed as the second layer.
 - A rehearsed leak response: you've watched a scanner catch a fake key and walked the runbook.
-- A route for model calls: the **$0 route** (recorded, local or free tier) or **one** key in a course-only project, with an expiry where offered, a small prepaid balance (auto-reload off) and a spend limit.
+- A route for model calls: the **$0 route** (recorded mode, a local model, or a free tier) or **one** key in a course-only project, with an expiry where offered, a small prepaid balance (auto-reload off) and a spend limit.
 - A first logged model run, with the model, tokens and cost written to your run log.
 
 ## The four steps
 
 | Step | Module | Time | You prove it with |
 |---|---|---|---|
-| 1 | <Link href="/modules/l-1/">L.1 Get a public copy and turn protections on</Link> | ~30 min | `check.py`: `.gitignore`, `.env.example`, hook; public-path protections ticked in `SETUP_RECORD.md` |
-| 2 | <Link href="/modules/l-2/">L.2 Leak response, before any key exists</Link> | ~20 min | `drill.py finish` logs `runs/drill.json` |
-| 3 | <Link href="/modules/l-3/">L.3 One provider key or the $0 route, with a spend cap</Link> | ~15–30 min | route ticked in `SETUP_RECORD.md`; `.env` ignored by git |
-| 4 | <Link href="/modules/l-4/">L.4 First run</Link> | ~15 min | `run.py` logs model, tokens and cost |
+| 1 | <Link href="/modules/l-1/">Make your own copy of the labs and protect it</Link> | ~30 min | `check.py`: `.gitignore`, `.env.example`, hook; public-path protections ticked in `SETUP_RECORD.md` |
+| 2 | <Link href="/modules/l-2/">Practise handling a leaked key</Link> | ~20 min | `drill.py finish` logs `runs/drill.json` |
+| 3 | <Link href="/modules/l-3/">Choose how to run models and cap spending</Link> | ~15–30 min | route ticked in `SETUP_RECORD.md`; `.env` ignored by git |
+| 4 | <Link href="/modules/l-4/">Run your first model call</Link> | ~15 min | `run.py` logs model, tokens and cost |
 
 When all four are done, `python check.py` in `labs/lab-0` shows every line as **PASS**.
 
@@ -32,11 +32,11 @@ When all four are done, `python check.py` in `labs/lab-0` shows every line as **
 
 - A GitHub account, `git`, and **Python 3.10+**. No packages to install: lab-0 uses only the standard library.
 - Optional: Docker or GitHub Codespaces (devcontainer), `gitleaks` or `pre-commit` (the secret scan), Ollama.
-- No credit card. Recorded mode needs no key and no network.
+- No credit card. Recorded mode needs no key and no network. Some later labs also have a local mock, a stub reviewer, or a free local model.
 
 ## Quick start
 
-The main path is a **public** copy you own. Fork `trapppjawww/fde-labs` (or use it as a template) and keep the copy public, then clone *your* repo. Repo push protection is **off by default even on public repos** — L.1 has you turn it on, enable Actions on a fork, and install gitleaks as the second layer.
+The main path is a **public** copy you own. Fork `trapppjawww/fde-labs` (or use it as a template) and keep the copy public, then clone *your* repo. Repo push protection is **off by default even on public repos** — the first setup module has you turn it on, enable Actions on a fork, and install gitleaks as the second layer.
 
 ```bash
 git clone https://github.com/<you>/fde-labs.git    # your public fork or template copy
@@ -46,4 +46,4 @@ python run.py            # a recorded first run
 python check.py          # shows what's left to do
 ```
 
-Then work through <Link href="/modules/l-1/">L.1</Link>.
+Then work through <Link href="/modules/l-1/">the first setup module</Link>. That page also explains that this site never asks for an API key — any page that does is phishing.

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { moduleById, type Module } from "@/lib/curriculum";
+import { partForModule, plainTitle } from "@/lib/outline";
 import { content } from "@/lib/content";
 
 export function StatusPill({ id }: { id: string }) {
@@ -11,7 +12,7 @@ export function ModuleLink({ id }: { id: string }) {
   if (!m) return <span>{id}</span>;
   return (
     <Link href={`/modules/${m.slug}/`}>
-      {m.id} {m.title}
+      {plainTitle(m.id)} <span className="mid">{m.id}</span>
     </Link>
   );
 }
@@ -24,8 +25,8 @@ export function ModuleCards({ modules }: { modules: Module[] }) {
           <div className="card-top">
             <span className="mid">{m.id}</span> <StatusPill id={m.id} />
           </div>
-          <strong>{m.title}</strong>
-          <span className="muted">{m.stage} · {m.depth}</span>
+          <strong>{plainTitle(m.id)}</strong>
+          <span className="muted">{partForModule(m.id)}</span>
         </Link>
       ))}
     </div>

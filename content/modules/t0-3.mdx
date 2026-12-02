@@ -4,6 +4,7 @@ export const meta = {
   minutes: 120,
   lab: { id: "t0-3", tag: "t0-3-v2" },
   changelog: [
+    { date: "2026-12-01", note: "Start path: this diagnostic is first for people new to production engineering; people who already ship code start with setup." },
     { date: "2026-12-01", note: "Lab updated to t0-3-v2: labkit 1.3 (per-model reasoning map, reasoning tokens logged, native tool calling); recorded results unchanged." },
     { date: "2026-12-01", note: "First version: 12-question baseline quiz with remediation links, async retry exercise, timed lab t0-3-v1." },
   ],
@@ -12,9 +13,12 @@ export const meta = {
 This is a **diagnostic**, not a gate. It checks the engineering the rest of the course assumes: async code in Python and
 TypeScript, HTTP, JSON Schema, git, Docker and SQL. A miss unlocks a remediation link. It doesn't block you.
 
-<Callout tone="ok" title="Testing out">
-Already ship production code? Take this module **first**. If the quiz and the lab come back clean, skim 0.1 and 0.2
-for the cost and eval habits, and move on to Track A.
+<Callout tone="ok" title="Who starts here">
+New to production engineering? This diagnostic is the right first step (about two hours), then go to
+setup. If you already ship Python or TypeScript every day, start with
+[setup](/start/) instead and come back only if you want a check. People who test out can skim
+[How language models behave](/modules/t0-1/) and [From prompts to context](/modules/t0-2/) for the
+cost and eval habits, then continue with [Workflows vs agents](/modules/a1/).
 </Callout>
 
 ## Part 1: quiz (about 15 minutes)
@@ -59,5 +63,5 @@ limit you set. Retrying a spend stop only wastes time. labkit tells them apart, 
 <Checklist items={[
   "Quiz: every skill fluent, or remediation links reviewed and retaken",
   "Lab: all 12 tests pass",
-  "I know which of my gaps to close during Track A",
+  "I know which of my gaps to close during the core-skills modules",
 ]} />

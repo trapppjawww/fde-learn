@@ -4,6 +4,7 @@ export const meta = {
   minutes: 30,
   lab: { id: "lab-0", tag: "lab-0-v4" },
   changelog: [
+    { date: "2026-12-01", note: "Moved the site phishing warning here from the landing page. Setup no longer lists the 0.3 baseline as a prerequisite: people who already ship code start here; people new to production engineering take 0.3 first." },
     { date: "2026-12-01", note: "Fork step no longer says \"once the course repo is public\"; the course repo is public." },
     { date: "2026-12-01", note: "Public copy is now the main path: turn repo push protection on explicitly (it is off by default even on public repos), enable Actions on a fork, keep gitleaks as the second layer; private copy remains an alternative. Lab updated to lab-0-v4." },
     { date: "2026-12-01", note: "Lab updated to lab-0-v3: labkit 1.3 (per-model reasoning map, reasoning tokens logged, native tool calling); recorded results unchanged." },
@@ -11,6 +12,8 @@ export const meta = {
     { date: "2026-12-01", note: "First version: own copy of lab-0, .gitignore/.env.example check, GitHub protections, optional pre-commit scan." },
   ],
 };
+
+<NoKeysHere />
 
 ## Why this comes first
 

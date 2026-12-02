@@ -2,63 +2,83 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { tracks } from "@/lib/curriculum";
-import { content } from "@/lib/content";
+import { useState } from "react";
+import { currentNavLabel, groupForPath, NAV_GROUPS, type NavItem } from "@/lib/outline";
 
 function norm(path: string) {
   if (!path) return "/";
   return path.endsWith("/") ? path : `${path}/`;
 }
 
+function ItemLink({ item, path }: { item: NavItem; path: string }) {
+  const href = item.href === "/" ? "/" : item.href.endsWith("/") ? item.href : `${item.href}/`;
+  const isCurrent = path === href;
+  return (
+    <li className={item.indent ? "indent" : undefined}>
+      <Link
+        href={item.href}
+        className={`${item.stub ? "is-stub" : "ready"}${isCurrent ? " is-current" : ""}`}
+        aria-current={isCurrent ? "page" : undefined}
+      >
+        {item.label}
+        {item.code ? <span className="mid"> {item.code}</span> : null}
+      </Link>
+    </li>
+  );
+}
+
 export function Sidebar() {
   const path = norm(usePathname() || "/");
-  const currentTrack = tracks.find((t) => {
-    if (path === `/tracks/${t.slug}/`) return true;
-    return t.modules.some((m) => path === `/modules/${m.slug}/`);
-  });
+  const openId = groupForPath(path);
 
   return (
-    <nav className="sidebar" aria-label="Curriculum">
-      <Link href="/" className={`side-home${path === "/" ? " is-current" : ""}`} aria-current={path === "/" ? "page" : undefined}>
-        Skill map
-      </Link>
-      <Link href="/start/" className={`side-home${path === "/start/" ? " is-current" : ""}`} aria-current={path === "/start/" ? "page" : undefined}>
-        Start here: L-min
-      </Link>
-      {tracks.map((t) => (
-        <details key={t.key} open={currentTrack ? currentTrack.key === t.key : t.key === "L"}>
-          <summary>{t.label}</summary>
-          <ul>
-            <li>
-              <Link
-                href={`/tracks/${t.slug}/`}
-                className={path === `/tracks/${t.slug}/` ? "is-current" : undefined}
-                aria-current={path === `/tracks/${t.slug}/` ? "page" : undefined}
-              >
-                Track overview
-              </Link>
-            </li>
-            {t.modules.map((m) => {
-              const href = `/modules/${m.slug}/`;
-              const current = path === href;
-              return (
-                <li key={m.id}>
-                  <Link
-                    href={href}
-                    className={`${content[m.id] ? "ready" : "is-stub"}${current ? " is-current" : ""}`}
-                    aria-current={current ? "page" : undefined}
-                  >
-                    <span className="mid">{m.id}</span> {m.title.replace(/^(L-min|Just in time): /, "")}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </details>
-      ))}
-      <Link href="/capstones/" className={`side-home${path === "/capstones/" ? " is-current" : ""}`} aria-current={path === "/capstones/" ? "page" : undefined}>
-        Capstones
-      </Link>
+    <nav className="sidebar" id="course-nav" aria-label="Course">
+      {NAV_GROUPS.map((g) => {
+        const sections = new Map<string | undefined, NavItem[]>();
+        for (const item of g.items) {
+          const key = item.section;
+          const list = sections.get(key) ?? [];
+          list.push(item);
+          sections.set(key, list);
+        }
+        return (
+          <details key={g.id} open={openId === g.id}>
+            <summary>{g.heading}</summary>
+            {[...sections.entries()].map(([section, items]) => (
+              <ul key={section ?? "main"}>
+                {section ? <li className="nav-section">{section}</li> : null}
+                {items.map((item) => (
+                  <ItemLink key={item.href + (item.id ?? "")} item={item} path={path} />
+                ))}
+              </ul>
+            ))}
+          </details>
+        );
+      })}
     </nav>
+  );
+}
+
+export function CourseChrome({ children }: { children: React.ReactNode }) {
+  const path = norm(usePathname() || "/");
+  const label = currentNavLabel(path);
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="shell">
+      <div className={`nav-slot${open ? " is-open" : ""}`}>
+        <button
+          type="button"
+          className="course-menu-toggle"
+          aria-expanded={open}
+          aria-controls="course-nav"
+          onClick={() => setOpen((v) => !v)}
+        >
+          Course menu · {label}
+        </button>
+        <Sidebar />
+      </div>
+      <main id="main-content" className="content" tabIndex={-1}>{children}</main>
+    </div>
   );
 }
