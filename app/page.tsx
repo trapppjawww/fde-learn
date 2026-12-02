@@ -14,7 +14,7 @@ export default function Home() {
       <h2>Who it is for</h2>
       <p>
         You write Python or TypeScript and you use git. You do not need to know anything about agents
-        already. This is not a beginner programming course. Be honest about the job bar: of the
+        already. This is not a beginner programming course. The job bar is real: of the
         postings we read that stated a minimum, the median was about 5 years of engineering
         experience. None of the 41 postings we read in full explicitly accepted career switchers.
       </p>
