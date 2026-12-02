@@ -14,13 +14,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <a className="skip-link" href="#main-content">Skip to main content</a>
         <header className="topbar">
           <Link href="/" className="brand">{SITE_NAME}</Link>
           <span className="tag">private preview · no accounts · no tracking</span>
         </header>
         <div className="shell">
           <Sidebar />
-          <main className="content">{children}</main>
+          <main id="main-content" className="content" tabIndex={-1}>{children}</main>
         </div>
         <footer className="footer">
           This site never asks for, accepts or stores API keys. Any page that does is phishing. Labs run in your

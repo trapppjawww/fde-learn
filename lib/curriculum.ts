@@ -1,6 +1,8 @@
 // Curriculum structure, taken from the blueprint canvas snapshot in data/blueprint.json
 // ("Agent Engineering & FDE Curriculum Blueprint", read 2026-12-01).
 import blueprint from "@/data/blueprint.json";
+import { nextStudyFrom, type NextStudy } from "@/lib/nextStudy";
+export type { NextStudy };
 
 export type BlueprintModule = {
   id: string;
@@ -99,3 +101,8 @@ export const stage1Order: { order: string; label: string; ids: string[]; share: 
   { order: "8", label: "Security core: OWASP threat model, guardrails, least privilege", ids: ["D2"], share: "12%" },
   { order: "9", label: "Deployment", ids: ["D3"], share: "8%" },
 ];
+
+/** Next module for the in-page "Next" link: skip just-in-time setup modules and outline stubs. */
+export function nextStudyModule(currentId: string, hasContent: (id: string) => boolean): NextStudy<Module> {
+  return nextStudyFrom(allModules, currentId, hasContent);
+}

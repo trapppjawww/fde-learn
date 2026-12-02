@@ -4,6 +4,7 @@ export const meta = {
   minutes: 45,
   lab: { id: "c5", tag: "c5-v1" },
   changelog: [
+    { date: "2026-12-01", note: "Billing note: the course repositories are public and their recorded-mode CI runs on free public-repo minutes; a private learner copy still uses included compute." },
     { date: "2026-12-01", note: "First version: copy the C5 eval-gate template into your own repo; recorded mode; autograding is for your feedback only. Graded inside lab c5-v1 on the local runner." },
   ],
 };
@@ -29,7 +30,7 @@ Forks start with Actions **disabled** (see [L.1](/modules/l-1/)). Enable them on
 ## 2. What a GitHub-hosted run costs (docs checked 2026-12-01)
 
 - **Public repositories:** standard GitHub-hosted runners are **free and unlimited**.
-- **Private repositories:** usage draws from the account's included compute. GitHub Free includes **$12/month** (about **2,000 Linux 2-core minutes** at **$0.006/min**). This course's copies stay private and **do not** run the workflow. If your own copy is private, recorded mode keeps the model cost at $0; runner minutes are still minutes.
+- **Private repositories:** usage draws from the account's included compute. GitHub Free includes **$12/month** (about **2,000 Linux 2-core minutes** at **$0.006/min**). The course repositories are public, so their recorded-mode workflow runs on the free public-repo minutes. If your own copy is private, recorded mode keeps the model cost at $0, but runner minutes still draw from the account's included compute.
 - **Secrets:** if you later opt into a live model on *your* fork, put the key in a repository secret and change `LAB_PROVIDER`. Never commit a key. Most runs should stay in recorded mode.
 
 Sources: [Billing and usage](https://docs.github.com/en/actions/concepts/billing-and-usage), [Product usage included](https://docs.github.com/en/billing/reference/product-usage-included), [Runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing).

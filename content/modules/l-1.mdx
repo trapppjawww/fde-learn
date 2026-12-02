@@ -4,6 +4,7 @@ export const meta = {
   minutes: 30,
   lab: { id: "lab-0", tag: "lab-0-v4" },
   changelog: [
+    { date: "2026-12-01", note: "Fork step no longer says \"once the course repo is public\"; the course repo is public." },
     { date: "2026-12-01", note: "Public copy is now the main path: turn repo push protection on explicitly (it is off by default even on public repos), enable Actions on a fork, keep gitleaks as the second layer; private copy remains an alternative. Lab updated to lab-0-v4." },
     { date: "2026-12-01", note: "Lab updated to lab-0-v3: labkit 1.3 (per-model reasoning map, reasoning tokens logged, native tool calling); recorded results unchanged." },
     { date: "2026-12-01", note: "Protections rewritten from GitHub docs checked today: covers public and private copies, push protection must be enabled explicitly, Actions must be enabled on forks, gitleaks as second layer. Lab now lab-0-v2." },
@@ -28,7 +29,7 @@ key in it is still a leak — the protections catch the next mistake; they do no
 
 Pick one:
 
-- **Fork (once the course repo is public):** **Fork** on the `fde-labs` repo page. Keep the fork **public**.
+- **Fork:** **Fork** on the `fde-labs` repo page. Keep the fork **public**.
   You can't fork a repo you already own; use the template instead.
 - **Template:** **Use this template → Create a new repository**, and create it as **public**.
 - **Just one lab, pinned to a version:**

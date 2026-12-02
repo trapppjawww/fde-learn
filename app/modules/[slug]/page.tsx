@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { allModules, moduleById, moduleBySlug, tracks } from "@/lib/curriculum";
+import { allModules, moduleById, moduleBySlug, nextStudyModule, tracks } from "@/lib/curriculum";
 import { content, OUTLINE_CHANGELOG } from "@/lib/content";
 import { Changelog, VerifiedBadge } from "@/components/ModuleMeta";
 import { ModuleLink } from "@/components/ModuleList";
@@ -21,8 +21,7 @@ export default async function ModulePage({ params }: { params: Promise<{ slug: s
   if (!m) notFound();
   const track = tracks.find((t) => t.key === m.trackKey)!;
   const written = content[m.id];
-  const idx = allModules.findIndex((x) => x.id === m.id);
-  const next = allModules[idx + 1];
+  const { module: next, warnA8 } = nextStudyModule(m.id, (id) => Boolean(content[id]));
 
   return (
     <article>
@@ -74,7 +73,10 @@ export default async function ModulePage({ params }: { params: Promise<{ slug: s
         <p className="next">
           Next: <Link href={`/modules/${next.slug}/`}>{next.id} {next.title}</Link>
           {moduleById(next.id) && next.trackKey !== m.trackKey ? <span className="muted"> (new track)</span> : null}
+          {warnA8 ? <span className="muted"> A8 is an elective and is still outline-only; this link skips it.</span> : null}
         </p>
+      ) : warnA8 ? (
+        <p className="next muted">A8 is an elective and is still outline-only. There is no further written module after this one.</p>
       ) : null}
     </article>
   );
