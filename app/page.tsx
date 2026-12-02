@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SkillMapScene } from "@/components/SkillMapScene";
 import { PART_HOURS } from "@/lib/outline";
 
 export default function Home() {
@@ -64,6 +65,18 @@ export default function Home() {
         The course has three parts. Do them in order; each part builds on the one before. Every
         module says how long it should take, and the times below are our estimates, not measurements.
       </p>
+      <figure className="skill-map-figure">
+        <SkillMapScene />
+        <figcaption className="muted">
+          A map of the three parts. You can click a node to open that part. The same starting
+          points are listed here, and work with a keyboard:
+        </figcaption>
+        <ul className="skill-map-links">
+          <li><Link href="/modules/t0-1/">1. Core skills</Link> — starts at How language models behave</li>
+          <li><Link href="/modules/a3/">2. Production</Link> — starts at Model Context Protocol (MCP)</li>
+          <li><Link href="/modules/a4/">3. Advanced</Link> — starts at Context engineering</li>
+        </ul>
+      </figure>
       <div className="parts">
         <section className="part-card">
           <h3>1. Core skills</h3>
