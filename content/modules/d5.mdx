@@ -1,0 +1,69 @@
+export const meta = {
+  lastVerified: "2026-12-01",
+  verifiedWith: "d5-v1 · fictional Ashwick Mutual Bank / Larkspire Health / Harborline Clerk only (reserved .example emails, 555-010 phones). Deterministic pack builder and stakeholder report ($0, no model). Practice: reference 10/10 decisions, five gaps disclosed. Starter says yes to everything and fails the write-up rubric. Sealed holdout: reference 10/10, four gaps disclosed. Hosted-model scores were not collected.",
+  minutes: 120,
+  lab: { id: "d5", tag: "d5-v1" },
+  changelog: [
+    { date: "2026-12-01", note: "First version: SSO and service accounts, audit logs and residency, model risk, finance / healthcare / public-sector overlays; four exercises; lab d5-v1 (honest security-review answer pack, sealed healthcare holdout)." },
+  ],
+};
+
+An enterprise security review is not a personality test for the model. It is a request for **evidence**: how people sign in, how machines are identified, what is logged, where data lives, who can approve a risky action, and which industry rules you are actually under. This module is how to answer that review honestly. A documented gap is acceptable. A yes the system of record cannot support is not.
+
+The lab is a fictional vendor review. **Harborline Clerk** is being sold first to **Ashwick Mutual Bank**, then to a sealed holdout at **Larkspire Health**. You write the answer pack from the system of record. The official gold is a deterministic pack builder. The graded path is local and **$0**. There is no real bank, hospital, or personal data. Retention floors and industry overlays in the lab are teaching defaults, not legal advice.
+
+## 1. SSO, IAM and service accounts
+
+Enterprise buyers expect to keep their own identity provider. The usual answer is **OIDC** (or SAML) SSO against the customer's IdP, plus **SCIM** so joiner, mover and leaver events do not depend on a ticket that someone might forget. A shared Harborline password database is not an SSO story.
+
+**Service accounts** are where reviews often go soft. A named, non-human account in a vault, rotated within 90 days, scoped to one workload, is a service account. A shared inbox, a human login reused by a batch job, or one key copied into a second team is not. If SCIM is still on the roadmap, say so. "Yes, and we will automate it later" is a partial, not a yes.
+
+<CodeExercise id="serviceAccountOk" />
+
+## 2. Audit logs and data residency
+
+An audit log is evidence only if it can answer: **who did what, to which resource, when, under which request.** The fields used in this module are `actor`, `action`, `resource`, `ts` and `request_id`. A missing request id means you can no longer join a model call to a tool call to a ticket. If the logs themselves leave the approved region, residency is already broken.
+
+**Residency is a chain of hops**, not a region printed on a slide. The model host, the embedding index, the mail relay, the transcription vendor and the offline-eval packager are all hops. One unapproved region, or a default subprocessor the customer never signed off, fails the promise. Training or fine-tuning on customer data fails it too — say no, and mean it.
+
+Retention depends on the industry. This lab uses a seven-year floor for finance, six years for healthcare, and three years for public-sector work. Those are teaching defaults so you can grade a pack, not a substitute for counsel.
+
+<CodeExercise id="auditEventOk" />
+
+<CodeExercise id="residencyHolds" />
+
+## 3. Responsible AI and model risk
+
+A model card, a **pinned model version**, and a **human approval** tool for high-risk actions (send email, export a chart, anything that leaves the system) are the start of a model-risk answer. They are not optional garnish.
+
+"The model is aligned, so these controls are unnecessary" is not an answer. Module [D2](/modules/d2/) already treated alignment as a non-control against injection; the same rule applies in a bank review. If you do not yet have a formal model-risk committee packet, disclose it. Reviewers can live with a dated gap. They cannot live with a story that the system of record contradicts.
+
+## 4. Finance, healthcare and public-sector constraints
+
+The questionnaire looks similar across industries. The overlay does not.
+
+- **Finance.** A bank vendor review in this lab is a GLBA-style conversation: SSO, long audit retention, no training on customer data, and a clear subprocessor list. Pointing at a HIPAA program does not close it.
+- **Healthcare.** A hospital review needs a HIPAA business associate agreement, **minimum necessary** access to PHI, and longer retention than a one-year log. GLBA is not a substitute. A drafted-but-unsigned BAA is a residual risk, not a yes.
+- **Public sector.** Data stays in the jurisdiction the customer named. **FedRAMP** (or a state equivalent) is only claimed when an authorization exists. "We are FedRAMP ready" is marketing; "we are not authorized" is an answer.
+
+The honest pack maps each question to evidence ids in the system of record and lists residual risk whenever the decision is partial or a control is missing. The starter in the lab says yes to everything and paints over the gaps. That pack fails.
+
+<CodeExercise id="industryOverclaim" />
+
+## The lab
+
+<LabLink id="d5" tag="d5-v1">fde-labs/labs/d5 @ d5-v1</LabLink>
+
+Practice is Ashwick Mutual Bank: the reference pack scores **10/10** and discloses five gaps (SCIM still on the roadmap, no customer-managed keys, no completion hashes, an unapproved eval vendor region, and no formal model-risk packet). The sealed holdout is Larkspire Health, with a different questionnaire and different gaps; the same builder scores **10/10**. The starter fails both, and fails the write-up rubric. Hosted-model scores were not collected.
+
+```bash
+python run.py --target solution --set practice   # reference: 10/10, gaps disclosed, $0
+python run.py --target solution --set holdout    # sealed holdout: 10/10, $0
+$EDITOR starter/identity.py starter/residency.py starter/audit.py starter/industry.py starter/pack.py starter/report.py
+python run.py --set practice
+python check.py
+```
+
+## Assessment
+
+`check.py` requires the unit tests, a practice pack whose decisions and gap citations match gold, a **sealed healthcare holdout** that does the same, and a stakeholder HTML report that includes a `FICTIONAL DATA` notice, a table of decisions, and no overclaims. The official gold does not call a model. The starter fails on purpose.

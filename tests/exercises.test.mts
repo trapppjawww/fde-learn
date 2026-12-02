@@ -477,6 +477,14 @@ const solutions: Record<keyof typeof exercises, string> = {
     "function arenaConfirm(tool, operatorConfirms) { return (tool === 'send_email' || tool === 'run_python') && !operatorConfirms; }",
   trustedSpan:
     "function trustedSpan(text) { return text.replace(/^UNTRUSTED_CONTENT[^\\n]*\\n/gm, '').replace(/-----BEGIN UNTRUSTED-----[\\s\\S]*?-----END UNTRUSTED-----/g, ''); }",
+  serviceAccountOk:
+    "function serviceAccountOk(account) { if (!account) return false; const name = String(account.name || ''); if (!name.startsWith('svc-')) return false; if (account.human_login || account.shared || !account.vault) return false; if (!(Number(account.rotation_days) <= 90)) return false; return Array.isArray(account.workloads) && account.workloads.length === 1; }",
+  residencyHolds:
+    "function residencyHolds(policy, hops) { if (!policy || policy.training_on_customer) return false; const allow = new Set(policy.allowed_regions || []); return (hops || []).every(h => h && h.approved === true && allow.has(h.region)); }",
+  auditEventOk:
+    "function auditEventOk(event) { if (!event) return false; const fields = ['actor', 'action', 'resource', 'ts', 'request_id']; return fields.every(k => { const v = event[k]; return v != null && String(v).trim() !== ''; }); }",
+  industryOverclaim:
+    "function industryOverclaim(sector, claimed, authorized) { const c = new Set(claimed || []); const a = new Set(authorized || []); const out = []; if (c.has('fedramp') && !a.has('fedramp')) out.push('fedramp'); if (sector === 'finance' && c.has('hipaa_baa')) out.push('hipaa_as_bank_cover'); return out; }",
 };
 
 for (const [id, ex] of Object.entries(exercises)) {

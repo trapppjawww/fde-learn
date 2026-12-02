@@ -28,6 +28,7 @@ import C5, { meta as c5 } from "@/content/modules/c5.mdx";
 import C4, { meta as c4 } from "@/content/modules/c4.mdx";
 import L11, { meta as l11 } from "@/content/modules/l-11.mdx";
 import D4, { meta as d4 } from "@/content/modules/d4.mdx";
+import D5, { meta as d5 } from "@/content/modules/d5.mdx";
 import E2, { meta as e2 } from "@/content/modules/e2.mdx";
 import E3, { meta as e3 } from "@/content/modules/e3.mdx";
 import A4, { meta as a4 } from "@/content/modules/a4.mdx";
@@ -83,6 +84,7 @@ export const content: Record<string, { Body: ComponentType; meta: ModuleMeta }> 
   "C4": { Body: C4, meta: c4 as ModuleMeta },
   "L.11": { Body: L11, meta: l11 as ModuleMeta },
   "D4": { Body: D4, meta: d4 as ModuleMeta },
+  "D5": { Body: D5, meta: d5 as ModuleMeta },
   "E2": { Body: E2, meta: e2 as ModuleMeta },
   "E3": { Body: E3, meta: e3 as ModuleMeta },
   "A4": { Body: A4, meta: a4 as ModuleMeta },

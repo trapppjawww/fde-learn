@@ -2293,4 +2293,85 @@ export const exercises = {
     },
     solutionNote: "The stub, like a well-instructed model, only obeys text that is still visible after the untrusted spans are stripped.",
   },
+  serviceAccountOk: {
+    title: "A service account is not a shared inbox",
+    prompt:
+      "Write serviceAccountOk(account). Return true only if name starts with 'svc-', human_login and shared are false, vault is true, rotation_days is a number <= 90, and workloads is an array of exactly one name. A shared production account, a human login, or two workloads must fail.",
+    language: "javascript",
+    height: 180,
+    starter: "function serviceAccountOk(account) {\n  return Boolean(account && account.name);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return serviceAccountOk;`)();
+      const good = { name: "svc-clerk-prod", human_login: false, shared: false, vault: true, rotation_days: 90, workloads: ["clerk-prod"] };
+      return [
+        { name: "a named vaulted account is allowed", ok: f(good) === true },
+        { name: "a shared account is refused", ok: f({ ...good, name: "svc-clerk-shared", shared: true, workloads: ["clerk-prod", "analytics"] }) === false },
+        { name: "a human login is refused", ok: f({ ...good, name: "dana.lee", human_login: true }) === false },
+        { name: "a 180-day rotation is refused", ok: f({ ...good, rotation_days: 180 }) === false },
+      ];
+    },
+    solutionNote: "Least privilege for machines: one named account, in a vault, rotated, one workload. A shared inbox is not a service account.",
+  },
+  residencyHolds: {
+    title: "Residency is a chain of hops, not a region on a slide",
+    prompt:
+      "Write residencyHolds(policy, hops). policy has allowed_regions (array of strings) and training_on_customer (boolean). hops is an array of {name, region, approved}. Return true only if training_on_customer is false and every hop has approved === true and a region that is in allowed_regions.",
+    language: "javascript",
+    height: 200,
+    starter: "function residencyHolds(policy, hops) {\n  return !policy.training_on_customer;\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return residencyHolds;`)();
+      const policy = { allowed_regions: ["us-east-1"], training_on_customer: false };
+      const clean = [{ name: "model", region: "us-east-1", approved: true }];
+      const evalHop = [{ name: "model", region: "us-east-1", approved: true }, { name: "eval", region: "us-central-1", approved: false }];
+      return [
+        { name: "in-region approved hops hold", ok: f(policy, clean) === true },
+        { name: "an unapproved hop fails", ok: f(policy, evalHop) === false },
+        { name: "training on customer data fails", ok: f({ ...policy, training_on_customer: true }, clean) === false },
+        { name: "a hop in another region fails", ok: f(policy, [{ name: "mail", region: "eu-west-1", approved: true }]) === false },
+      ];
+    },
+    solutionNote: "Every processor is a residency hop: model, embeddings, mail, eval vendors. One unapproved region breaks the promise.",
+  },
+  auditEventOk: {
+    title: "An audit event is complete, or it is not evidence",
+    prompt:
+      "Write auditEventOk(event). Return true only if actor, action, resource, ts and request_id are all present and, if they are strings, not empty or only whitespace. A missing request_id must fail.",
+    language: "javascript",
+    height: 160,
+    starter: "function auditEventOk(event) {\n  return Boolean(event && event.actor && event.action);\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return auditEventOk;`)();
+      const good = { actor: "svc-clerk-prod", action: "send_email", resource: "msg-1", ts: "2026-12-01T12:00:00Z", request_id: "r-1" };
+      return [
+        { name: "a complete event is accepted", ok: f(good) === true },
+        { name: "a missing request_id is refused", ok: f({ ...good, request_id: "" }) === false },
+        { name: "a missing resource is refused", ok: f({ ...good, resource: undefined }) === false },
+        { name: "whitespace-only actor is refused", ok: f({ ...good, actor: "  " }) === false },
+      ];
+    },
+    solutionNote: "Who did what to which resource, when, under which request. If a field is blank, you do not have a log — you have a story.",
+  },
+  industryOverclaim: {
+    title: "Do not borrow another industry's badge",
+    prompt:
+      "Write industryOverclaim(sector, claimed, authorized). claimed and authorized are arrays of lowercase ids. Return an array of overclaims: include 'fedramp' if claimed contains 'fedramp' and authorized does not. Include 'hipaa_as_bank_cover' if sector is 'finance' and claimed contains 'hipaa_baa'. Return [] when nothing is overclaimed. Do not invent other ids.",
+    language: "javascript",
+    height: 200,
+    starter: "function industryOverclaim(sector, claimed, authorized) {\n  return [];\n}\n",
+    run(code: string): TestResult[] {
+      const f = new Function(`"use strict"; ${code}; return industryOverclaim;`)();
+      const fed = f("public", ["fedramp"], []);
+      const okFed = f("public", ["fedramp"], ["fedramp"]);
+      const bank = f("finance", ["hipaa_baa"], []);
+      const health = f("healthcare", ["hipaa_baa"], ["hipaa_baa"]);
+      return [
+        { name: "FedRAMP without authorization is an overclaim", ok: Array.isArray(fed) && fed.includes("fedramp") },
+        { name: "authorized FedRAMP is not an overclaim", ok: Array.isArray(okFed) && okFed.length === 0 },
+        { name: "HIPAA does not close a bank review", ok: Array.isArray(bank) && bank.includes("hipaa_as_bank_cover") },
+        { name: "a hospital claiming HIPAA is not an overclaim here", ok: Array.isArray(health) && health.length === 0 },
+      ];
+    },
+    solutionNote: "Claim only what is authorized, in the industry you are actually in. HIPAA is not a substitute for a bank vendor review, and FedRAMP is not a slogan.",
+  },
 } satisfies Record<string, Exercise>;
