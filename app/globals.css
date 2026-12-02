@@ -151,3 +151,26 @@ button.secondary { background: #e8e8e5; color: var(--fg); }
 .part-card { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 0.9rem 1rem; }
 .part-card h3 { margin: 0 0 0.2rem; font-size: 1.05em; }
 .part-card p { margin: 0.25rem 0; }
+
+/* 3D scene mounts */
+.scene-mount { position: relative; }
+.scene-host { position: absolute; inset: 0; pointer-events: none; }
+.scene-host[data-active="true"] { z-index: 1; }
+.scene-host canvas { display: block; width: 100%; height: 100%; }
+.scene-fallback { width: 100%; height: 100%; }
+.scene-fallback[hidden] { display: none; }
+.scene-fallback-svg { display: block; width: 100%; height: 100%; }
+
+.ambient-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  height: auto !important;
+  mask-image: linear-gradient(to right, transparent 0 70%, rgba(0,0,0,0.3) 82%, #000 94%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0 70%, rgba(0,0,0,0.3) 82%, #000 94%);
+}
+.ambient-fallback-svg { width: 100%; height: 100%; }
+.topbar, .shell, .footer { position: relative; z-index: 1; }
+.sidebar { background: var(--card); }
+.content { position: relative; z-index: 1; }

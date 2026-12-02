@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+import { AmbientScene } from "@/components/AmbientScene";
 import { CourseChrome } from "@/components/Nav";
 import { SITE_NAME } from "@/lib/site";
 
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <a className="skip-link" href="#main-content">Skip to main content</a>
+        <AmbientScene />
         <header className="topbar">
           <Link href="/" className="brand">{SITE_NAME}</Link>
           <span className="tag">private preview · no accounts · no tracking</span>
