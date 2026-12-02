@@ -1,15 +1,21 @@
 import Link from "next/link";
+import { HeroScene } from "@/components/HeroScene";
 import { PART_HOURS } from "@/lib/outline";
 
 export default function Home() {
   return (
     <article>
-      <h1>Learn to build, test and ship AI agents</h1>
-      <p className="lede">
-        A free course for working developers. Forward deployed engineers (FDEs) — also called agent
-        engineers — build and run AI systems inside a customer&apos;s company. This course teaches the
-        engineering and the customer-facing skills that job needs.
-      </p>
+      <div className="hero-block">
+        <div className="hero-copy">
+          <h1>Learn to build, test and ship AI agents</h1>
+          <p className="lede">
+            A free course for working developers. Forward deployed engineers (FDEs) — also called agent
+            engineers — build and run AI systems inside a customer&apos;s company. This course teaches the
+            engineering and the customer-facing skills that job needs.
+          </p>
+        </div>
+        <HeroScene />
+      </div>
 
       <h2>Who it is for</h2>
       <p>
