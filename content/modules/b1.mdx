@@ -4,6 +4,7 @@ export const meta = {
   minutes: 180,
   lab: { id: "b1", tag: "b1-v1" },
   changelog: [
+    { date: "2026-12-01", note: "Added a 3D diagram of the agent loop, with a static and reduced-motion fallback." },
     { date: "2026-12-01", note: "First version: the agent loop unrolled, tool-result formatting, stream events, stop conditions; next-action, format, stop and visibility exercises; lab b1-v1 (mini coding harness, ten scripted repo tasks)." },
   ],
 };
@@ -15,6 +16,8 @@ The lab is a fictional project repo and ten scripted tasks. The graded path is l
 ## 1. Anatomy of the loop
 
 The useful picture is small. You send a system prompt and a user task. The model returns text, a tool call, or a final answer. If it called a tool, you run that tool, you **append** a formatted result as the next message, and you call the model again. That is the whole engine. Production harnesses (Codex, Claude Code, Cursor) add permissions, compaction, sub-agents and a polished UI on top of this same loop. B2–B5 pick those up. Here you build the loop itself.
+
+<AgentLoopScene />
 
 A stub that can only see what you appended makes the bug obvious. If you throw the tool result away, the model requests the same first tool until a safety cap fires. On the practice set the starter does exactly that and scores **0/10**. The reference harness scores **10/10 in 1242 lab tokens, 22 turns**.
 
