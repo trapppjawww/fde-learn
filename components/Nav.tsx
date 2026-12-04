@@ -21,7 +21,6 @@ function ItemLink({ item, path }: { item: NavItem; path: string }) {
         aria-current={isCurrent ? "page" : undefined}
       >
         {item.label}
-        {item.code ? <span className="mid"> {item.code}</span> : null}
       </Link>
     </li>
   );

@@ -68,21 +68,21 @@ hood, a **chat template** turns that list into one token stream with special mar
 local runtimes, a wrong template is a classic cause of a model that "ignores" the system prompt.
 
 APIs differ in shape. OpenAI-style APIs put the system prompt in `messages`. Anthropic's Messages API takes a separate
-`system` field and requires `max_tokens`. labkit hides this. You'll write it yourself in 0.3.
+`system` field and requires `max_tokens`. labkit hides this. You'll write it yourself in [Check your basics](/modules/t0-3/).
 
 ## 4. Structured outputs and JSON Schema
 
 When code consumes the answer, ask for a **contract**, not prose. The weakest version is "reply in JSON". Stronger is
 showing the exact shape. Strongest is the provider's structured-output mode, where you pass a JSON Schema and the
-provider constrains decoding to it. Either way, **validate** what comes back. Module 0.2 measures how much a clear
-contract matters. Schemas come back in 0.3 and Track A.
+provider constrains decoding to it. Either way, **validate** what comes back. [From prompts to context](/modules/t0-2/) measures how much a clear
+contract matters. Schemas come back in [Check your basics](/modules/t0-3/) and Track A.
 
 ## 5. Reasoning models and thinking budgets
 
 Reasoning models generate hidden "thinking" tokens before they answer. **You pay for them as output tokens**, even though
 you never see them. A short visible answer can still cost many times what you'd expect. Each provider has its own effort
-setting, and some models can't turn thinking off at all (L.3 has the table). The labs' reasoning map picks a low effort
-per model for you. Raise it only when a task measurably needs it, which is the kind of thing an eval (0.2) tells you.
+setting, and some models can't turn thinking off at all ([Choose how to run models and cap spending](/modules/l-3/) has the table). The labs' reasoning map picks a low effort
+per model for you. Raise it only when a task measurably needs it, which is the kind of thing an eval ([From prompts to context](/modules/t0-2/)) tells you.
 Live runs log the reasoning tokens the provider reports, so you can see what thinking actually cost.
 
 ## 6. Prompt caching and why prefix stability matters

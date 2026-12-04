@@ -10,7 +10,8 @@
     "start": "npx serve@14 out",
     "typecheck": "tsc --noEmit",
     "check:no-keys": "node scripts/check-no-key-inputs.mjs",
-    "test": "node --test \"tests/*.test.mts\""
+    "test": "node --test \"tests/*.test.mts\" && node scripts/check-no-module-codes.mjs && node scripts/check-no-key-inputs.mjs",
+    "check:no-codes": "node scripts/check-no-module-codes.mjs"
   },
   "engines": {
     "node": ">=20.9"
@@ -24,13 +25,15 @@
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remark-gfm": "4.0.1"
+    "remark-gfm": "4.0.1",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@types/mdx": "2.0.14",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "typescript": "7.0.2"
   }
 }

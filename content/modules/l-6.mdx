@@ -10,7 +10,7 @@ export const meta = {
 };
 
 Agents call models in a loop, and the loop decides when to stop. If it never decides, you pay until something else stops
-it. L.3 set up your provider's limit, but that limit is a **backstop that notices late**. This module adds a guard in your own
+it. [Choose how to run models and cap spending](/modules/l-3/) set up your provider's limit, but that limit is a **backstop that notices late**. This module adds a guard in your own
 code that stops a runaway loop **first**.
 
 ## 1. Worked example: token math for one agent run
@@ -34,9 +34,9 @@ $0.055. Real tool results, such as a web page, a file or a JSON blob, are often 
 
 ## 2. Small model first, caching, and recorded mode for practice
 
-- **Small model first.** Build and debug the loop on the cheapest model that can follow the format (or a local one, L.7).
+- **Small model first.** Build and debug the loop on the cheapest model that can follow the format (or a local one, [Local models](/modules/l-7/)).
   Move up only when your eval shows you need to.
-- **Caching.** The re-sent conversation is a stable prefix, which is exactly what prompt caching discounts (0.1). Keep
+- **Caching.** The re-sent conversation is a stable prefix, which is exactly what prompt caching discounts ([How language models behave](/modules/t0-1/)). Keep
   timestamps and IDs out of the system prompt so the prefix stays identical.
 - **Recorded mode** replays real runs at $0. Use it while you work on the code around the model.
 - **Cap `max_tokens`** on every call. It bounds each call's worst case, which is what your guard checks.
@@ -54,7 +54,7 @@ limit to about $0.011 before its `429 project_spend_limit_exceeded` arrives.
 
 <CodeExercise id="budgetGuard" />
 
-labkit ships the same idea as `labkit.Budget` (steps, tokens, dollars), and A1's agent uses it. In this lab, you write your own.
+labkit ships the same idea as `labkit.Budget` (steps, tokens, dollars), and [Workflows vs agents](/modules/a1/)'s agent uses it. In this lab, you write your own.
 
 ## 4. Budgets on the platforms you'll use later
 
@@ -62,10 +62,10 @@ Your own guard covers model calls. The platforms in later modules have their own
 
 | Platform | Free allowance | How to cap it | Note |
 |---|---|---|---|
-| **GitHub Codespaces** (L.5) | 120 core-hours + 15 GB-month a month on Free personal accounts | **Settings → Billing → Budgets and alerts → New budget** (product: Codespaces) | **Without a payment method, GitHub blocks usage once the free quota is used.** Budgets on personal accounts always stop usage |
-| **GitHub Actions** (L.11) | $12 of compute a month on Free (Pro: $18); standard runners on public repos are free | same page, product: Actions | same block without a payment method; alerts at 75/90/100% |
-| **Modal** (L.9) | monthly credits on the Starter plan | **Usage & Billing**: a workspace **budget** (caps usage) and a **spend limit** (caps out-of-pocket charges) | Owners/Managers only |
-| **Cloudflare Workers** (L.10) | the Free plan's daily request allowance | Workers Paid only: **Billing → Spend Management** spending limit | **not an exact maximum bill** (reporting lags); account-wide; KV, R2 and Durable Objects are separate |
+| **GitHub Codespaces** ([Dev environment](/modules/l-5/)) | 120 core-hours + 15 GB-month a month on Free personal accounts | **Settings → Billing → Budgets and alerts → New budget** (product: Codespaces) | **Without a payment method, GitHub blocks usage once the free quota is used.** Budgets on personal accounts always stop usage |
+| **GitHub Actions** ([CI on your own GitHub Actions](/modules/l-11/)) | $12 of compute a month on Free (Pro: $18); standard runners on public repos are free | same page, product: Actions | same block without a payment method; alerts at 75/90/100% |
+| **Modal** ([Sandboxes](/modules/l-9/)) | monthly credits on the Starter plan | **Usage & Billing**: a workspace **budget** (caps usage) and a **spend limit** (caps out-of-pocket charges) | Owners/Managers only |
+| **Cloudflare Workers** ([Deploy setup](/modules/l-10/)) | the Free plan's daily request allowance | Workers Paid only: **Billing → Spend Management** spending limit | **not an exact maximum bill** (reporting lags); account-wide; KV, R2 and Durable Objects are separate |
 
 The safest setting for a learner is the GitHub one: **don't add a payment method**, so the free quota is a hard stop.
 

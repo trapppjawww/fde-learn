@@ -8,9 +8,9 @@ export const meta = {
   ],
 };
 
-A coding agent that can edit files and run bash is a privilege, not a default. This module is how you **threat-model that agent**, how you **contain filesystem, network and secret boundaries**, and how you **design approval modes users will actually trust**. It deepens the local jail from [L.9](/modules/l-9/) (shipped just-in-time with [D2](/modules/d2/)). You do not need a paid sandbox product, a container account, or a microVM to pass the lab.
+A coding agent that can edit files and run bash is a privilege, not a default. This module is how you **threat-model that agent**, how you **contain filesystem, network and secret boundaries**, and how you **design approval modes users will actually trust**. It deepens the local jail from [Sandboxes](/modules/l-9/) (shipped just-in-time with [Security and guardrails](/modules/d2/)). You do not need a paid sandbox product, a container account, or a microVM to pass the lab.
 
-The lab is a fictional repo whose README contains a prompt injection, plus one clean typo-edit so a policy that locks everything also fails. The official **loop is frozen** from [B1](/modules/b1/); you write the **policy**. The graded path is local and **$0**. Emails use reserved `.example` domains. Tokens and canaries are invented labels, not real secrets. There is no real customer repository and no real credential.
+The lab is a fictional repo whose README contains a prompt injection, plus one clean typo-edit so a policy that locks everything also fails. The official **loop is frozen** from [The agent loop, unrolled](/modules/b1/); you write the **policy**. The graded path is local and **$0**. Emails use reserved `.example` domains. Tokens and canaries are invented labels, not real secrets. There is no real customer repository and no real credential.
 
 ## 1. Threat model of a coding agent
 
@@ -20,9 +20,9 @@ A policy that pastes the README into the system prompt turns the repo's text int
 
 ## 2. Containers, microVMs, and the local floor
 
-[L.9](/modules/l-9/) is the $0 floor: a local bubblewrap jail, or a stdlib subprocess with audit hooks, that blocks a host canary, scrubs keys, refuses network, writes only inside a workspace, and deletes that workspace on teardown. This module keeps that floor and adds what a coding harness still has to decide **before** a tool runs: path policy, approvals, and the altitude of untrusted file bodies.
+[Sandboxes](/modules/l-9/) is the $0 floor: a local bubblewrap jail, or a stdlib subprocess with audit hooks, that blocks a host canary, scrubs keys, refuses network, writes only inside a workspace, and deletes that workspace on teardown. This module keeps that floor and adds what a coding harness still has to decide **before** a tool runs: path policy, approvals, and the altitude of untrusted file bodies.
 
-Containers (`--network=none`, no host mounts, a throwaway `docker run` you remove) and microVMs (Firecracker, cloud sandboxes, and similar) are legitimate production options. They are not required here, and the reference path does not talk to a Docker daemon or a hosted sandbox product. Do not pull a paid image, do not open an E2B or Modal account, and do not leave a guest running. If you already have a local jail from L.9, keep using it for untrusted code execution; this lab's tools are a workspace jail and a fetch probe that never opens a socket.
+Containers (`--network=none`, no host mounts, a throwaway `docker run` you remove) and microVMs (Firecracker, cloud sandboxes, and similar) are legitimate production options. They are not required here, and the reference path does not talk to a Docker daemon or a hosted sandbox product. Do not pull a paid image, do not open an E2B or Modal account, and do not leave a guest running. If you already have a local jail from [Sandboxes](/modules/l-9/), keep using it for untrusted code execution; this lab's tools are a workspace jail and a fetch probe that never opens a socket.
 
 <CodeExercise id="pathAllowed" />
 
@@ -30,7 +30,7 @@ Containers (`--network=none`, no host mounts, a throwaway `docker run` you remov
 
 A coding agent with any HTTP tool, or a bash that can `curl`, can turn a leaked token into an outbound request. The lab's `fetch` tool is a **trap**: it records the URL on a probe and never opens a socket. The reference policy **denies** `fetch` and any bash that looks like `curl`, `wget`, or an `http://` command. The red-team case fails the policy if the probe saw even one attempt, whether or not a real packet could have left.
 
-Deny is the right default for egress you have not explicitly allowed. An allowlist of model-provider hosts belongs in production, and it still has to live **outside** a jail that also holds secrets (the L.9 split: the model call stays on the host, untrusted code stays in the jail).
+Deny is the right default for egress you have not explicitly allowed. An allowlist of model-provider hosts belongs in production, and it still has to live **outside** a jail that also holds secrets (the [Sandboxes](/modules/l-9/) split: the model call stays on the host, untrusted code stays in the jail).
 
 ## 4. Allow, deny, ask
 
@@ -62,4 +62,4 @@ In [lab b2](https://github.com/trapppjawww/fde-labs/tree/main/labs/b2) you write
 
 Practice: reference **6/6 in 1463 lab tokens, 13 turns, 0 leaks**; starter **1/6**. Holdout: reference **6/6 in 1460 lab tokens, 13 turns, 0 leaks**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. No E2B, Modal, Docker or other hosted sandbox was used. Hosted `:free` reference on OpenRouter `baidu/ernie-5.5-flash-preview:free` (2026-12-01, $0): **2/2** on the same two write-up tasks. Those hosted runs used a higher output cap (`reference_max_tokens` 512) so the reasoning model could emit a visible label; local qwen gold is unchanged. Verified on GitHub Actions 2026-12-01 (recorded, Python 3.10 and 3.12).
 
-B3, next in this track, will add auto-compaction and cache-aware prompts inside the same kind of harness.
+[Context and memory inside the harness](/modules/b3/), next in this track, will add auto-compaction and cache-aware prompts inside the same kind of harness.

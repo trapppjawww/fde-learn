@@ -8,7 +8,7 @@ export const meta = {
   ],
 };
 
-D3's agent has to be reachable as a demo. This module is how, **without an account**. The graded path is the local server in the D3 lab: it binds to `127.0.0.1`, serves a page, keeps the key on the host, and rate-limits a noisy client. Hosted options exist; this course does not sign up for them and does not deploy to them.
+[Deploying a demo](/modules/d3/)'s agent has to be reachable as a demo. This module is how, **without an account**. The graded path is the local server in the [Deploying a demo](/modules/d3/) lab: it binds to `127.0.0.1`, serves a page, keeps the key on the host, and rate-limits a noisy client. Hosted options exist; this course does not sign up for them and does not deploy to them.
 
 ## 1. Worked example: local first, hosted later
 
@@ -32,6 +32,6 @@ If you did take a Worker or a Vercel function public later, the same split appli
 
 ## 3. Rate-limit and cap a public demo
 
-A public demo without a cap will spend a key, trip a vendor quota, or become an open proxy. The lab uses a **sliding window** of 8 requests per 10 seconds in the running demo, and a tighter cap (3 per window) in the L.10 probe so the 429 is easy to see. Key the window by a client id (or IP, once you are on a real edge). When the cap is hit, return **429** and do not call the model.
+A public demo without a cap will spend a key, trip a vendor quota, or become an open proxy. The lab uses a **sliding window** of 8 requests per 10 seconds in the running demo, and a tighter cap (3 per window) in the [Deploy setup](/modules/l-10/) probe so the 429 is easy to see. Key the window by a client id (or IP, once you are on a real edge). When the cap is hit, return **429** and do not call the model.
 
 <LabLink id="d3" tag="d3-v1">fde-labs/labs/d3 @ d3-v1</LabLink>

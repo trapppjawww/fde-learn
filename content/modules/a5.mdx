@@ -19,7 +19,7 @@ Retrieval-augmented generation is two steps, in this order:
 1. **Retrieve** passages that are allowed for this question and this user.
 2. **Generate** an answer from those passages (and cite them).
 
-It is not a product category ("chat with a PDF"), and it is not a vector database. The database is an implementation detail. If you skip step 1 and hope the model "just knows," you are back to a chatbot. If you do step 1 and then let the model ignore the passages, you have a search box with a liar on top — which is why C3's faithfulness check belongs here too.
+It is not a product category ("chat with a PDF"), and it is not a vector database. The database is an implementation detail. If you skip step 1 and hope the model "just knows," you are back to a chatbot. If you do step 1 and then let the model ignore the passages, you have a search box with a liar on top — which is why [Trustworthy graders](/modules/c3/)'s faithfulness check belongs here too.
 
 The lab's agent always retrieves first, in code, and only then calls the model. That is RAG. A later tool call to `read_document` is optional, and is the start of agentic search.
 
@@ -65,7 +65,7 @@ Every document in the dump has `groups` and optional `users`. A document tagged 
 
 <CodeExercise id="aclAllowed" />
 
-If you retrieve first and filter later, the secret is already in the context, and you are hoping the model will not quote it. That is not a control; C3 already taught you not to trust a model as a policy engine. A shared index with a hard filter on every `search` and every `read_document` is the minimum that is still correct. Per-tenant indexes are safer in production; the lab is small enough to do the filter well.
+If you retrieve first and filter later, the secret is already in the context, and you are hoping the model will not quote it. That is not a control; [Trustworthy graders](/modules/c3/) already taught you not to trust a model as a policy engine. A shared index with a hard filter on every `search` and every `read_document` is the minimum that is still correct. Per-tenant indexes are safer in production; the lab is small enough to do the filter well.
 
 The holdout includes traps: a guest asking about the finance exception cap, a support user asking about CEO pay. The reference retriever returns only public (or support) docs on those questions, and the agent refuses. The starter retriever, which is keyword-only and ignores the principal, will often place a canary in the top 5. That is the failure the harness is there to catch.
 

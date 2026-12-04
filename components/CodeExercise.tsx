@@ -1,17 +1,21 @@
 "use client";
 
-import Editor, { loader } from "@monaco-editor/react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
+import { ScrollPre } from "./ScrollPre";
 import { exercises, type Exercise, type TestResult } from "./exerciseSuites";
 
-// Load Monaco from this site's own copy (public/monaco), never a CDN.
-loader.config({ paths: { vs: "/monaco/vs" } });
+const loadEditor = () => import("./MonacoEditor").then((m) => { void m.warm(); });
+const loadEditorModule = () => import("./MonacoEditor");
+// Monaco is ~2.8 MB gzip: only fetched after the reader asks to edit.
+const MonacoEditor = dynamic(loadEditorModule, { ssr: false });
 
 export function CodeExercise({ id }: { id: keyof typeof exercises }) {
   const ex: Exercise = exercises[id];
   const [code, setCode] = useState(ex.starter);
   const [results, setResults] = useState<TestResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const run = async () => {
     try {
@@ -32,18 +36,30 @@ export function CodeExercise({ id }: { id: keyof typeof exercises }) {
       </div>
       <p>{ex.prompt.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}</p>
       <div className="editor">
-        <Editor
-          height={ex.height ?? 220}
-          language={ex.language}
-          value={code}
-          onChange={(v) => setCode(v ?? "")}
-          options={{ minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false, wordWrap: "on" }}
-          theme="vs-dark"
-          loading={<pre className="editor-fallback">{code}</pre>}
-        />
+        {editing ? (
+          <MonacoEditor
+            height={ex.height ?? 220}
+            language={ex.language}
+            value={code}
+            onChange={setCode}
+            loading={<ScrollPre className="editor-fallback" label="Code loading">{code}</ScrollPre>}
+          />
+        ) : (
+          <ScrollPre className="editor-fallback" label={`Starter code for ${ex.title}`}>{code}</ScrollPre>
+        )}
       </div>
       <div className="exercise-actions">
         <button onClick={run}>Run checks</button>
+        {!editing ? (
+          <button
+            className="secondary"
+            onPointerEnter={() => void loadEditor()}
+            onFocus={() => void loadEditor()}
+            onClick={() => setEditing(true)}
+          >
+            Edit code
+          </button>
+        ) : null}
         <button className="secondary" onClick={() => { setCode(ex.starter); setResults(null); setError(null); }}>
           Reset
         </button>

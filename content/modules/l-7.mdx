@@ -52,14 +52,14 @@ print(json.load(urllib.request.urlopen(req))["choices"][0]["message"]["content"]
 - **Speed:** measured on the box these labs were recorded on (8 CPU cores, no GPU): qwen2.5:3b writes about **22 tokens a
   second** and reads prompts at about 160 tokens a second; qwen2.5:0.5b writes about 125 tokens a second. A ~900-token prompt
   with a short answer took 4–9 seconds on the 3B model. A GPU or Apple silicon is much faster.
-- **One request at a time:** on that box Ollama queued "parallel" calls (3 votes took a 7.9 s median vs 3.7 s for one call), so A1's voting pattern saw no
+- **One request at a time:** on that box Ollama queued "parallel" calls (3 votes took a 7.9 s median vs 3.7 s for one call), so [Workflows vs agents](/modules/a1/)'s voting pattern saw no
   speed-up locally. Hosted APIs run them at the same time.
 - **Memory:** a model needs about its download size in free RAM, plus room for the context. 3B models fit on most 16 GB laptops.
 - **Context:** local runtimes often default to a **small context window** (a few thousand tokens), well below the model's
   maximum, and quietly cut off long prompts. If long prompts behave strangely, raise the context setting.
-- **Chat templates:** a wrong template makes a model ignore the system prompt (0.1). Ollama and LM Studio ship templates with
+- **Chat templates:** a wrong template makes a model ignore the system prompt ([How language models behave](/modules/t0-1/)). Ollama and LM Studio ship templates with
   their models; custom GGUF files may not.
-- **Quality:** small local models follow formats well and reason poorly. In A1's eval, qwen2.5:3b scored 6–28% when it had
+- **Quality:** small local models follow formats well and reason poorly. In [Workflows vs agents](/modules/a1/)'s eval, qwen2.5:3b scored 6–28% when it had
   to apply the refund policy itself, but 77.8% when its *extraction* step fed plain code. qwen2.5:0.5b scored 0% and 33.3% on
   the same rows. That points to the right job for a small model.
 
@@ -68,7 +68,7 @@ compare pass rate, latency and what the hosted run would cost.
 
 ## Lab: one eval, two models
 
-In the A1 lab (<LabLink id="a1" tag="a1-v2">fde-labs/labs/a1 @ a1-v2</LabLink>):
+In the [Workflows vs agents](/modules/a1/) lab (<LabLink id="a1" tag="a1-v2">fde-labs/labs/a1 @ a1-v2</LabLink>):
 
 ```bash
 # $0 demo from recordings: two local models

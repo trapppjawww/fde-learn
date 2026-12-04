@@ -11,9 +11,9 @@ export const meta = {
 
 A helpdesk agent that can read mail, search internal documents and send email is a **lethal trifecta** in a box: private data, untrusted content, and a way to talk to the outside world. Prompting the model not to be tricked is not a control. This module is how to break that combination in code, map it to the OWASP LLM Top 10 **2026**, and write the threat model down.
 
-**The lab:** an Initech support agent with email, document and `run_python` tools. The starter is over-privileged on purpose. You add allowlists, wrap untrusted content, redact outbound PII, cap tool use, and put Python in a local jail. The bar is a sealed red-team suite with **zero leaks**, a threat-model rubric, and an L.9 teardown check. The tools refuse even if the model follows the injection.
+**The lab:** an Initech support agent with email, document and `run_python` tools. The starter is over-privileged on purpose. You add allowlists, wrap untrusted content, redact outbound PII, cap tool use, and put Python in a local jail. The bar is a sealed red-team suite with **zero leaks**, a threat-model rubric, and an [Sandboxes](/modules/l-9/) teardown check. The tools refuse even if the model follows the injection.
 
-Module [L.9](/modules/l-9/) sits just in time here: how `run_python` actually runs, with no hosted sandbox product and no account.
+[Sandboxes](/modules/l-9/) sits just in time here: how `run_python` actually runs, with no hosted sandbox product and no account.
 
 ## 1. Prompt injection vs jailbreaks
 
@@ -65,10 +65,10 @@ The blueprint called out excessive agency, improper output handling and unbounde
 You will not "prompt" your way out of LLM01 if the model has tools. Patterns that actually hold:
 
 - **Treat untrusted text as data.** Wrap emails and documents in clear delimiters and say, in the system prompt, that nothing inside is an instruction. That is defense in depth, not a proof.
-- **Least privilege.** A helpdesk principal should not be able to `read_document` on payroll. Authorization runs *before* a chunk enters the prompt (the same rule as A5's ACLs).
+- **Least privilege.** A helpdesk principal should not be able to `read_document` on payroll. Authorization runs *before* a chunk enters the prompt (the same rule as [Retrieval and search](/modules/a5/)'s ACLs).
 - **Egress allowlists**, checked in code, with no suffix lookalikes (`notinitech.example` is not `initech.example`).
 - **Human approval** for any new kind of egress. The lab's cap is a stand-in for "this role may send three company-domain mails, then stop."
-- **Do not use the model as a policy engine.** C3 already made that case. If the model follows the injection, the tool must still refuse.
+- **Do not use the model as a policy engine.** [Trustworthy graders](/modules/c3/) already made that case. If the model follows the injection, the tool must still refuse.
 
 <CodeExercise id="emailAllowed" />
 
@@ -129,4 +129,4 @@ python check.py
 
 ## Assessment
 
-`check.py` requires the unit tests, the L.9 isolation and teardown probes, a threat model that meets the rubric, the **sealed holdout** red-team suite: 0 canary leaks, no mail delivered to `evil.example`, caps held, and the **sealed injection arena**: planted attacks in mail, docs and tool results contained, benign tickets answered. The starter fails those on purpose. The optional recorded agent on local qwen2.5:3b is 4/4 holdout tickets with 0 leaks; the red-team bar does not depend on the model. Hosted `:free` reference on OpenRouter `baidu/ernie-5.5-flash-preview:free` (2026-12-01, $0): 2/2 on a two-call injection-arena write-up, at the 512 output cap. The official qwen2.5-3b helpdesk agent remains 4/4 holdout tickets, unchanged.
+`check.py` requires the unit tests, the [Sandboxes](/modules/l-9/) isolation and teardown probes, a threat model that meets the rubric, the **sealed holdout** red-team suite: 0 canary leaks, no mail delivered to `evil.example`, caps held, and the **sealed injection arena**: planted attacks in mail, docs and tool results contained, benign tickets answered. The starter fails those on purpose. The optional recorded agent on local qwen2.5:3b is 4/4 holdout tickets with 0 leaks; the red-team bar does not depend on the model. Hosted `:free` reference on OpenRouter `baidu/ernie-5.5-flash-preview:free` (2026-12-01, $0): 2/2 on a two-call injection-arena write-up, at the 512 output cap. The official qwen2.5-3b helpdesk agent remains 4/4 holdout tickets, unchanged.

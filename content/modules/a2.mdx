@@ -8,7 +8,7 @@ export const meta = {
   ],
 };
 
-In A1 you gave a model a couple of tools through a JSON protocol in the prompt. Here the tools are the subject. The model
+In [Workflows vs agents](/modules/a1/) you gave a model a couple of tools through a JSON protocol in the prompt. Here the tools are the subject. The model
 only knows what your tool definitions tell it, and only sees what your tools return. Anthropic calls the tool set the
 **agent-computer interface** and argues it deserves as much design effort as a human interface. This module follows two
 of its sources: the appendix of ["Building effective agents"](https://www.anthropic.com/engineering/building-effective-agents)
@@ -75,7 +75,7 @@ the errors stopped. In the CRM:
   `create_task` stored `"Mei Tanaka"` as the assignee where the CRM keys users as `u_2`. The reference takes "Globex", "Dana Lee" or "me", resolves them, and still accepts an id from an earlier result.
 - **Dates the model can't get wrong.** The bad `create_task` stores whatever it's given ("1 week from today"). The
   reference accepts YYYY-MM-DD or a few phrases it resolves itself ("tomorrow", "in 3 days", "this friday"), refuses
-  "next friday" as ambiguous, and echoes the weekday in its reply. Date arithmetic is code's job, as in A1.
+  "next friday" as ambiguous, and echoes the weekday in its reply. Date arithmetic is code's job, as in [Workflows vs agents](/modules/a1/).
 
 ## 4. Pagination, truncation and filtering
 
@@ -148,7 +148,7 @@ python check.py
 ```
 
 Your tools need a live or local model, because recordings exist only for the bad set and the reference. Start Ollama
-with `OLLAMA_CONTEXT_LENGTH=8192` so long tool loops aren't silently cut. The lab also carries module L.5: rebuild its
+with `OLLAMA_CONTEXT_LENGTH=8192` so long tool loops aren't silently cut. The lab also carries [Dev environment](/modules/l-5/): rebuild its
 devcontainer from scratch and run the harness inside it.
 
 ## Assessment

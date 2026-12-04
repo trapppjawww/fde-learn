@@ -10,19 +10,19 @@ export const meta = {
 
 A taxonomy is only as useful as the set you grade on. If the set is all successes, a checker that never flags a failure looks perfect. If it is all one kind of failure, you will overfit the check to that kind. This module is how to build a **golden set** that actually contains the failures you care about, without fooling yourself about where the rows came from.
 
-**The lab:** a 420-trace pool of the same planted-bug support agent as C1 (400 organic `prod_sample` traces, 250 of them failures, plus 20 synthetic traces labeled with a `synthetic_dimension`). You publish a set of at least 200 cases, with provenance, a uniform corpus version, and a dev/test split. The rubric is in the lab README; a reference set in `solution/` is one sampling that passes.
+**The lab:** a 420-trace pool of the same planted-bug support agent as [Finding why it fails (error analysis)](/modules/c1/) (400 organic `prod_sample` traces, 250 of them failures, plus 20 synthetic traces labeled with a `synthetic_dimension`). You publish a set of at least 200 cases, with provenance, a uniform corpus version, and a dev/test split. The rubric is in the lab README; a reference set in `solution/` is one sampling that passes.
 
 ## 1. Sampling production traces
 
-Start from traces you already have, not from conversations you wrote in a vacuum. In this course the "production" rows are marked `source=prod_sample`. They were generated with planted bugs so the labels are known; in a real deployment they would be a sample of live traffic, annotated the way you did in C1.
+Start from traces you already have, not from conversations you wrote in a vacuum. In this course the "production" rows are marked `source=prod_sample`. They were generated with planted bugs so the labels are known; in a real deployment they would be a sample of live traffic, annotated the way you did in [Finding why it fails (error analysis)](/modules/c1/).
 
 A few hundred carefully chosen traces beat a random million-row dump. You want enough failures to estimate recall, and enough successes that a checker which always says "fail" cannot hide. A practical target, used in the lab, is **50–100 organic failures inside a 200+ case set**, with at least forty correct cases and at least four failure types.
 
-Do not relabel the pool as you sample. If a row's primary disagrees with the expert coding, that is a C1 problem, not a C2 one.
+Do not relabel the pool as you sample. If a row's primary disagrees with the expert coding, that is a [Finding why it fails (error analysis)](/modules/c1/) problem, not a [Building test datasets](/modules/c2/) one.
 
 ## 2. Balance, and a split you can report on
 
-"Balanced" does not mean 50/50. It means the set is not accidentally all one type, and the **held-out test** slice still has enough failures to score recall. The lab requires a `dev` / `test` split, **no shared ids**, and at least **20 failures in test**. Dev is where you will adjust an evaluator (C3). Test is where you report. Putting the same trace in both is how a prompt tweak pretends to generalize.
+"Balanced" does not mean 50/50. It means the set is not accidentally all one type, and the **held-out test** slice still has enough failures to score recall. The lab requires a `dev` / `test` split, **no shared ids**, and at least **20 failures in test**. Dev is where you will adjust an evaluator ([Trustworthy graders](/modules/c3/)). Test is where you report. Putting the same trace in both is how a prompt tweak pretends to generalize.
 
 Stratify by label when you cut the split: a rare write-failure should not land entirely in dev. A simple rule is "sort ids inside each label, put the last 40% in test."
 

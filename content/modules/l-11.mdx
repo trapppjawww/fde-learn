@@ -9,9 +9,9 @@ export const meta = {
   ],
 };
 
-C5's eval gate has to run on every proposed change. This module is how you hook that up on **your** GitHub repo, and how the course grades it **without** running Actions on the course remotes.
+[Evals in CI](/modules/c5/)'s eval gate has to run on every proposed change. This module is how you hook that up on **your** GitHub repo, and how the course grades it **without** running Actions on the course remotes.
 
-## 1. Worked example: the C5 eval workflow, copied at learner time
+## 1. Worked example: the [Evals in CI](/modules/c5/) eval workflow, copied at learner time
 
 The workflow file is `labs/c5/templates/eval-gate.yml`. It is **not** in `.github/workflows` of `fde-labs` or `fde-learn`, so `safe-push.sh` does not have to make an exception and nothing runs on those repositories.
 
@@ -23,7 +23,7 @@ python scripts/install_workflow.py          # copies into ./.github/workflows/ev
 
 The installer **refuses** if it sees a `trapppjawww/fde-labs` or `trapppjawww/fde-learn` remote. The file it copies defaults to `LAB_PROVIDER: recorded` and runs `python run_ci.py --config experiments/current.json ...` — the same command the lab already grades locally. To demonstrate a PR that fails and then passes, point `experiments/current.json` at the regressing prompt, open a PR on **your** repo, then switch it to the improved prompt. The course does not open that PR for you and does not need a green check on GitHub to mark the lab done: `python run_ci.py --config experiments/regress.json` (exit 1) and `--config experiments/improve.json` (exit 0) are the grade.
 
-Forks start with Actions **disabled** (see [L.1](/modules/l-1/)). Enable them on your fork before you expect a GitHub-hosted run.
+Forks start with Actions **disabled** (see [Make your own copy of the labs and protect it](/modules/l-1/)). Enable them on your fork before you expect a GitHub-hosted run.
 
 `act` can run a workflow file locally if you have Docker. It is optional. This lab does not require Docker and does not use `act`.
 

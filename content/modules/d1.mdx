@@ -11,7 +11,7 @@ export const meta = {
 Once an agent is in production, most of the work is not writing the next tool. It is answering "why
 was this slow?" and "what did it just do?" from a record you already have. That record is a
 **trace**: one conversation, as a tree of timed spans. This module is how to produce one that a
-stranger (including you, next month) can debug from. Module L.8, just in time here, is how to send
+stranger (including you, next month) can debug from. [Tracing setup](/modules/l-8/), just in time here, is how to send
 it to a tool you control.
 
 **The lab:** a returns agent that can hand billing questions to a billing sub-agent. You instrument
@@ -31,7 +31,7 @@ The important field is `gen_ai.operation.name`. Use a well-known value when one 
 | `gen_ai.operation.name` | Span name | Kind | What it covers |
 |---|---|---|---|
 | `invoke_agent` | `invoke_agent {gen_ai.agent.name}` | INTERNAL | an LLM-driven agent: the model chooses the next tool |
-| `invoke_workflow` | `invoke_workflow {name}` | INTERNAL | your code chooses the next step (A1's chains and routers) |
+| `invoke_workflow` | `invoke_workflow {name}` | INTERNAL | your code chooses the next step ([Workflows vs agents](/modules/a1/)'s chains and routers) |
 | `plan` | `plan {name}` | INTERNAL | a planning or decomposition phase |
 | `chat` | `chat` | CLIENT | one model call (Chat Completions and equivalents) |
 | `generate_content` | `generate_content` | CLIENT | a Gemini-style generateContent call |
@@ -105,7 +105,7 @@ not.
 
 ## 4. Sampling production for review
 
-You cannot read every trace, and in a hosted tool you also pay per span (L.8). The usual
+You cannot read every trace, and in a hosted tool you also pay per span ([Tracing setup](/modules/l-8/)). The usual
 compromise is **tail-based sampling**:
 
 1. Always keep traces that have an ERROR span.
@@ -156,4 +156,4 @@ python check.py                            # includes the sealed incident
 
 `check.py` requires the instrumentation tests (span tree, GenAI attributes, redaction, sampling),
 a correct diagnosis of the sealed incident (the named span at least 50× slower at p95), a
-root-cause note that names a span, a magnitude and a next step, and an L.8 export record.
+root-cause note that names a span, a magnitude and a next step, and a [Tracing setup](/modules/l-8/) export record.

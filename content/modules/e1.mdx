@@ -115,7 +115,7 @@ A connector holds credentials to a customer's systems, which makes it a target.
 
 ## Step 5: the connector as agent tools
 
-The lab ends by putting your connector behind two read-only tools (A2's rules) and letting a model answer questions
+The lab ends by putting your connector behind two read-only tools ([Designing tools for agents](/modules/a2/)'s rules) and letting a model answer questions
 about escalations. When a connector call fails for good, the tool tells the model what happened and whether retrying
 could help, and the model passes that on instead of guessing. Recorded on Ollama `qwen2.5:3b`, the reference answers all
 six questions, including "the CRM's daily limit is used up". The first version of the helpdesk tool showed raw CRM

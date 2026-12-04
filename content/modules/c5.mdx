@@ -8,9 +8,9 @@ export const meta = {
   ],
 };
 
-A good evaluator (C3) is not a release process. This module is how you **gate a change on an eval**, and how you **tell a stakeholder what the number means**. The lab's golden set is 40 typical return questions. The checks are ordinary code — no live model is required to run the gate — and the baseline on `main` is 34/40 (85%).
+A good evaluator ([Trustworthy graders](/modules/c3/)) is not a release process. This module is how you **gate a change on an eval**, and how you **tell a stakeholder what the number means**. The lab's golden set is 40 typical return questions. The checks are ordinary code — no live model is required to run the gate — and the baseline on `main` is 34/40 (85%).
 
-The graded path is **local and $0**. `python run_ci.py` is the CI job. The GitHub Actions file that would run that same command on a fork lives in `templates/`, not in `.github/workflows` of the course repos, and is installed only into a repo you own. Module [L.11](/modules/l-11/) is that setup.
+The graded path is **local and $0**. `python run_ci.py` is the CI job. The GitHub Actions file that would run that same command on a fork lives in `templates/`, not in `.github/workflows` of the course repos, and is installed only into a repo you own. [CI on your own GitHub Actions](/modules/l-11/) is that setup.
 
 ## 1. Experiment configs and a one-line swap
 
@@ -36,7 +36,7 @@ python run_ci.py --config experiments/regress.json   # exit 1
 python run_ci.py --config experiments/improve.json   # exit 0
 ```
 
-That is also the `run:` step in `templates/eval-gate.yml`, with `LAB_PROVIDER: recorded` so a fork does not spend money or need a key. You do not run this workflow on the course remotes. How the file gets into *your* repo is [L.11](/modules/l-11/).
+That is also the `run:` step in `templates/eval-gate.yml`, with `LAB_PROVIDER: recorded` so a fork does not spend money or need a key. You do not run this workflow on the course remotes. How the file gets into *your* repo is [CI on your own GitHub Actions](/modules/l-11/).
 
 ## 4. Dashboards stakeholders read
 

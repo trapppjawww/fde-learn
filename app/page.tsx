@@ -1,103 +1,78 @@
 import Link from "next/link";
+import { LoopExplainer } from "@/components/LoopExplainer";
 import { PART_HOURS } from "@/lib/outline";
 
 export default function Home() {
+  const total = PART_HOURS.total;
+  const parts = [
+    { n: "1", t: "Core skills", h: PART_HOURS.part1, m: 27, d: "Build an agent from raw API calls, give it tools, test it, secure it, demo it — plus discovery, scoping and writing for a customer." },
+    { n: "2", t: "Production", h: PART_HOURS.part2, m: 8, d: "MCP, evals in CI, cost and latency, messy data, and working inside a customer’s rules." },
+    { n: "3", t: "Advanced", h: PART_HOURS.part3, m: 10, d: "Context engineering, memory, multi-agent systems, coding-agent internals, prompt-injection testing, governance." },
+  ];
   return (
-    <article>
-      <h1>Learn to build, test and ship AI agents</h1>
-      <p className="lede">
-        A free course for working developers. Forward deployed engineers (FDEs) — also called agent
-        engineers — build and run AI systems inside a customer&apos;s company. This course teaches the
-        engineering and the customer-facing skills that job needs.
-      </p>
-
-      <h2>Who it is for</h2>
-      <p>
-        You write Python or TypeScript and you use git. You do not need to know anything about agents
-        already. This is not a beginner programming course. The job bar is real: of the
-        postings we read that stated a minimum, the median was about 5 years of engineering
-        experience. None of the 41 postings we read in full explicitly accepted career switchers.
-      </p>
-
-      <h2>What you will be able to do</h2>
-      <ul>
-        <li>Build an agent from raw API calls and measure it.</li>
-        <li>Find out why it fails and test it.</li>
-        <li>Deploy a demo and work with a customer&apos;s messy systems.</li>
-      </ul>
-
-      <p className="stat">
-        <strong>40 of 41</strong> job postings we read in full ask for customer-facing work.{" "}
-        <Link href="/topics/">How we chose the topics</Link>
-      </p>
-
-      <h2>Start here</h2>
-      <p>Pick the path that matches you. Both are needed; only the order changes.</p>
-      <div className="choices">
-        <Link className="choice" href="/start/">
-          <strong>I already ship code →</strong>
-          <span>Go to setup (about 90 minutes). You can take the production-engineering baseline later if you want.</span>
-        </Link>
-        <Link className="choice" href="/modules/t0-3/">
-          <strong>I&apos;m new to production engineering →</strong>
-          <span>Start with the 0.3 baseline (about 2 hours), then set up your workspace.</span>
-        </Link>
-      </div>
-
-      <h2>Time and cost</h2>
-      <p>
-        The course is about {PART_HOURS.total} hours in total (our estimates, not measurements):
-        about {PART_HOURS.part1} hours of core skills, {PART_HOURS.part2} of production work, and {PART_HOURS.part3} of
-        advanced modules. Parts 1–3 are written; one elective in Part 3 is still an outline, and the
-        capstones are coming later.
-      </p>
-      <p>
-        The content is free. There is no account on this site. You need a GitHub account, git and
-        Python 3.10+. There is a $0 route: many labs replay saved model responses in recorded mode
-        (no key, no card), and some exercises use a local mock, a stub reviewer, or a free local
-        model such as Ollama. If you later choose a paid provider, a typical budget path starts at
-        about $5–10 of prepaid credit (the usual provider minimums), with auto-reload off.
-      </p>
-
-      <h2 id="path">How the course is ordered</h2>
-      <p>
-        The course has three parts. Do them in order; each part builds on the one before. Every
-        module says how long it should take, and the times below are our estimates, not measurements.
-      </p>
-      <div className="parts">
-        <section className="part-card">
-          <h3>1. Core skills</h3>
-          <p className="muted">About {PART_HOURS.part1} hours · 27 modules</p>
-          <p>
-            Set up safely, build an agent from raw API calls, give it tools, connect it to a
-            customer&apos;s systems, find out why it fails and test it, secure it, deploy a demo.
-            Alongside, practise the customer side: discovery, scoping, writing and demos.
+    <article className="landing">
+      <section className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow">Free course · about {total} hours · no account</p>
+          <h1 className="display">Learn to build, test and ship <em>AI agents</em>.</h1>
+          <p className="hero-lede">
+            Build AI agents from raw API calls, test why they fail, and ship them into a
+            customer’s messy systems. You write Python or TypeScript and use git.
           </p>
-        </section>
-        <section className="part-card">
-          <h3>2. Production</h3>
-          <p className="muted">About {PART_HOURS.part2} hours · 8 modules</p>
-          <p>
-            Add what real deployments need: the Model Context Protocol, evals in CI, cost and
-            latency control, messy data, working inside a customer&apos;s rules.
-          </p>
-        </section>
-        <section className="part-card">
-          <h3>3. Advanced</h3>
-          <p className="muted">About {PART_HOURS.part3} hours · 10 modules (plus 1 elective, coming soon)</p>
-          <p>
-            Go deeper: context engineering, memory, multi-agent systems, how coding agents work
-            inside, reliability across repeated runs, prompt-injection testing, governance.
-          </p>
-        </section>
-      </div>
-      <p>
-        <strong>Why this order.</strong> Part 1 covers the core skills you need to build, test, secure
-        and demo an agent, plus the customer work that goes with that. Part 2 adds what real
-        deployments need. Part 3 goes deeper into topics that take more judgment. The notes on how we
-        picked what sits in each part are on{" "}
-        <Link href="/topics/">How we chose the topics</Link>.
-      </p>
+          <div className="paths">
+            <Link className="path" href="/start/">
+              <span className="path-k">I already ship code</span>
+              <span className="path-v">Set up your workspace · ~90 min</span>
+              <span className="path-arrow" aria-hidden="true">→</span>
+            </Link>
+            <Link className="path path-quiet" href="/modules/t0-3/">
+              <span className="path-k">I’m new to production engineering</span>
+              <span className="path-v">Check your basics first · ~2 h</span>
+              <span className="path-arrow" aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </div>
+        <LoopExplainer hero />
+      </section>
+
+      <section className="route" aria-labelledby="route-h">
+        <h2 id="route-h" className="section-h">The route</h2>
+        <p className="section-sub">Three parts, in order. Each builds on the one before.</p>
+        <div className="route-bar" aria-hidden="true">
+          {parts.map((p) => <span key={p.n} style={{ flexGrow: p.h }} />)}
+        </div>
+        <ol className="route-parts">
+          {parts.map((p) => (
+            <li key={p.n} style={{ flexGrow: p.h }}>
+              <span className="route-n">Part {p.n}{p.n === "1" ? " · start here" : ""}</span>
+              <h3>{p.t}</h3>
+              <p className="readout">~{p.h} h · {p.m} modules</p>
+              <p>{p.d}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="facts">
+        <div>
+          <h2 className="section-h">Who it is for</h2>
+          <p>You write Python or TypeScript and use git. You don’t need to know anything about agents yet. This is not a first programming course.</p>
+        </div>
+        <div>
+          <h2 className="section-h">What you will be able to do</h2>
+          <ul>
+            <li>Build an agent from raw API calls and measure it.</li>
+            <li>Find out why it fails, and test it.</li>
+            <li>Deploy a demo into a customer’s messy systems.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section className="ink-band" aria-labelledby="cost-h">
+        <h2 id="cost-h" className="section-h">$0 is a real route</h2>
+        <p>Labs replay saved model responses in recorded mode: no key, no card. If you later pick a paid provider, plan on about $5–10 of prepaid credit with auto-reload off.</p>
+        <p className="readout">This site never asks for, accepts or stores API keys.</p>
+      </section>
     </article>
   );
 }
