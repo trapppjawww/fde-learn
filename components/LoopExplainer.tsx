@@ -120,8 +120,8 @@ export function LoopExplainer({
           </li>
         ))}
       </ol>
-      <figcaption id={capId} className="loop-cap">{caption}</figcaption>
       </div>
+      <figcaption id={capId} className="loop-cap">{caption}</figcaption>
       <div className="loop-controls">
         {reduced ? null : (
           <button type="button" className="secondary" onClick={() => setPlaying((p) => !p)}>

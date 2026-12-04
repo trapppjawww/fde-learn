@@ -336,8 +336,8 @@ main a, main code { overflow-wrap: anywhere; }
 .loop-steps li:nth-child(2),
 .loop-steps li:nth-child(4) {
   top: 50%;
-  width: 26%;
-  max-width: 26%;
+  width: 22%;
+  max-width: 22%;
   padding: 0;
   transform: translateY(-50%);
 }
@@ -365,5 +365,18 @@ h1 { scroll-margin-top: 5rem; }
 
 .content .loop-explainer { margin: 2.5rem auto 1.5rem; max-width: min(36rem, 100%); }
 .loop-stage .loop-ring,
-.loop-stage .loop-scene-host { inset: 32%; width: auto; height: auto; }
+.loop-stage .loop-scene-host { inset: 26%; width: auto; height: auto; }
 .landing .loop-explainer { margin: 0; }
+
+/* Caption sits under the ring, not in the circle (avoids orb collisions). */
+.loop-explainer .loop-cap {
+  position: static;
+  left: auto;
+  top: auto;
+  transform: none;
+  width: auto;
+  max-width: 34ch;
+  margin: 0.85rem auto 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
