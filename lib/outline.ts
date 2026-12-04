@@ -132,7 +132,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/", label: "About this course" },
       { href: "/start/", label: "Set up your workspace", code: "~1.5 h" },
       ...setupSteps,
-      { id: "0.3", href: "/modules/t0-3/", label: "Check your basics", code: "0.3 · optional" },
+      { id: "0.3", href: "/modules/t0-3/", label: "Check your basics", code: "optional" },
     ],
   },
   { id: "part1", heading: "Part 1 · Core skills · about 54 h", items: part1 },

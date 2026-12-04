@@ -8,7 +8,7 @@ export const meta = {
   ],
 };
 
-A trace is a record of one conversation: the request, the tools the agent called, what those tools returned, a span tree, and the final answer. Module D1 was how to emit one. This module is what you do with a pile of them before you write a metric.
+A trace is a record of one conversation: the request, the tools the agent called, what those tools returned, a span tree, and the final answer. [Seeing what your agent did (tracing)](/modules/d1/) was how to emit one. This module is what you do with a pile of them before you write a metric.
 
 If you start with a score, you will tune the score. If you start with the traces, you will find out how the agent actually fails, and then you can write a check for that. The skill is **error analysis first**.
 
@@ -24,7 +24,7 @@ The fields that usually matter:
 - **Tools called** — and, just as important, tools that should have been called and were not.
 - **Tool results** — the facts the agent was allowed to use. If a result says "No order with id O-9999" and the answer describes a delivered order, that is a different failure from inventing an amount after a successful lookup.
 - **Final answer** — the only thing the customer sees. A correct lookup with an email pasted into the answer is still a failure.
-- **Span tree** — the D1 GenAI-convention shape (`invoke_agent`, `chat`, `execute_tool`, a nested billing handoff). Useful when the bug is "billing was never called," not when the bug is a wrong number in a sentence.
+- **Span tree** — the [Seeing what your agent did (tracing)](/modules/d1/) GenAI-convention shape (`invoke_agent`, `chat`, `execute_tool`, a nested billing handoff). Useful when the bug is "billing was never called," not when the bug is a wrong number in a sentence.
 
 Read a handful slowly before you invent categories. The first twenty notes will be messier than the taxonomy you end up with, and that is the point.
 
@@ -65,10 +65,10 @@ A taxonomy without a priority list is a glossary. The lab requires both: at leas
 
 ## 4. A custom annotation view, and the lab
 
-A spreadsheet of final answers hides the thing you need to see: the tool result next to the sentence that used it, and the span tree when a handoff is missing. The lab ships a small local UI (`python annotate.py`) that shows those side by side, saves to `starter/annotations.json`, and never sends a trace anywhere. It binds to 127.0.0.1. There is no model and no key.
+A spreadsheet of final answers hides the thing you need to see: the tool result next to the sentence that used it, and the span tree when a handoff is missing. The lab ships a small local UI (`python annotate.py`) that shows those side by side, saves to `starter/annotations.json`, and never sends a trace anywhere. It binds to 127.0.[How language models behave](/modules/t0-1/). There is no model and no key.
 
 Keyboard: J/K or arrows to move, S to save, 1–9 to pick a category from your taxonomy (edit `starter/taxonomy.json` and refresh). Open-code in the note field as you go; collapse the notes into definitions when a pattern repeats.
 
-The 100 traces are organic `prod_sample` rows (40 correct, 60 failures) from a deterministic generator. C2's larger pool is not in this lab, so the folder stays small enough to copy out on its own.
+The 100 traces are organic `prod_sample` rows (40 correct, 60 failures) from a deterministic generator. [Building test datasets](/modules/c2/)'s larger pool is not in this lab, so the folder stays small enough to copy out on its own.
 
 <LabLink id="c1" tag="c1-v1">fde-labs/labs/c1 @ c1-v1</LabLink>

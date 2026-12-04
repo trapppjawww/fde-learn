@@ -79,7 +79,7 @@ limit. Use one for open-ended problems where you **can't hard-code the path**, a
 checkpoints. Don't use one when a workflow would do: its cost and latency vary per request, and its errors compound.
 
 The lab's agent can't see the order or the policy. It must call `get_order`, `get_policy` and `calculator` through a JSON
-action protocol, and a `labkit.Budget(max_steps=8)` stops it if it loops (L.6). Native tool calling comes in A2.
+action protocol, and a `labkit.Budget(max_steps=8)` stops it if it loops ([Budget guards](/modules/l-6/)). Native tool calling comes in [Designing tools for agents](/modules/a2/).
 
 ## What the numbers said
 
@@ -103,7 +103,7 @@ What to take from it:
 - **The best row isn't an LLM pattern.** Let the model do what it's good at (turning messy text into structured facts), and
   let code apply the rules. Same model: 77.8% for under half the baseline's tokens.
 - **A tiny model changes the ranking you'd trust.** Hosted small models score far higher on the LLM rows. Run your patterns
-  on one (an OpenRouter `:free` model is $0) and check whether your choice still holds. That's the L.7 comparison.
+  on one (an OpenRouter `:free` model is $0) and check whether your choice still holds. That's the [Local models](/modules/l-7/) comparison.
 - **Gates earn their keep:** the chain stopped after one call on bad extractions (1.89 calls per case, not 2).
 
 <CodeExercise id="pickPattern" />
@@ -121,7 +121,7 @@ $EDITOR starter/design_review.md
 python check.py
 ```
 
-Setup that arrives here: **L.6** (budget guardrails; the agent's step budget) and **L.7** (optional local models, plus the
+Setup that arrives here: **[Budget guards](/modules/l-6/)** (budget guardrails; the agent's step budget) and **[Local models](/modules/l-7/)** (optional local models, plus the
 `compare.py` report).
 
 ## Assessment: design review

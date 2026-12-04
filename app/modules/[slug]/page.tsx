@@ -18,7 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const m = moduleBySlug((await params).slug);
-  return { title: m ? `${m.id} ${m.title}` : "Module" };
+  return { title: m ? plainTitle(m.id) : "Module" };
 }
 
 export default async function ModulePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -27,22 +27,22 @@ export default async function ModulePage({ params }: { params: Promise<{ slug: s
   const track = tracks.find((t) => t.key === m.trackKey)!;
   const written = content[m.id];
   const { module: next, warnA8 } = nextInCourse(m.id);
+  const nextWritten = next ? content[next.id] : undefined;
 
   return (
     <article>
-      <p className="crumbs">
+      <p className="kicker crumbs">
         <Link href={`/tracks/${track.slug}/`}>{partForModule(m.id) || track.label}</Link>
       </p>
-      <h1>{plainTitle(m.id)} <span className="mid">{m.id}</span></h1>
-      <p className="meta-row">
+      <h1>{plainTitle(m.id)}</h1>
+      <p className="readout-row">
         <VerifiedBadge date={written?.meta.lastVerified} detail={written?.meta.verifiedWith} />
-        {written ? <span className="badge">~{written.meta.minutes} min</span> : null}
+        {written ? <span>~{written.meta.minutes} min</span> : null}
         {written?.meta.lab ? (
-          <span className="badge">
-            Lab: <LabLink id={written.meta.lab.id} tag={written.meta.lab.tag}>{written.meta.lab.id}{written.meta.lab.tag ? ` @ ${written.meta.lab.tag}` : ""}</LabLink>
+          <span>
+            Lab: <LabLink id={written.meta.lab.id} tag={written.meta.lab.tag}>{written.meta.lab.tag ?? written.meta.lab.id}</LabLink>
           </span>
         ) : null}
-        <span className="badge badge-muted">Why employers care: {stripPostingIds(m.signal)}</span>
       </p>
 
       {m.prereqs.length || m.hostId || m.setup.length ? (
@@ -56,6 +56,7 @@ export default async function ModulePage({ params }: { params: Promise<{ slug: s
       <section className="objectives">
         <h2>You will be able to</h2>
         <ul>{m.objectives.map((o) => <li key={o}>{o}</li>)}</ul>
+        <p className="employer">Why employers care: {stripPostingIds(m.signal)}</p>
       </section>
 
       {written ? (
@@ -75,13 +76,14 @@ export default async function ModulePage({ params }: { params: Promise<{ slug: s
       <Changelog entries={written?.meta.changelog ?? OUTLINE_CHANGELOG} />
 
       {next ? (
-        <p className="next">
-          Next: <Link href={`/modules/${next.slug}/`}>{plainTitle(next.id)} <span className="mid">{next.id}</span></Link>
-          {moduleById(next.id) && next.trackKey !== m.trackKey ? <span className="muted"> (new track)</span> : null}
-          {warnA8 ? <span className="muted"> A8 is an elective and is still outline-only; this link skips it.</span> : null}
-        </p>
+        <Link className="next-tile" href={`/modules/${next.slug}/`}>
+          <span className="readout">Next{moduleById(next.id) && next.trackKey !== m.trackKey ? " · new track" : ""}</span>
+          <strong>{plainTitle(next.id)}</strong>
+          {nextWritten ? <span className="muted">~{Math.round(nextWritten.meta.minutes / 60) || 1} h</span> : null}
+          {warnA8 ? <span className="muted">The human-in-the-loop module is an elective and is still outline-only; this link skips it.</span> : null}
+        </Link>
       ) : warnA8 ? (
-        <p className="next muted">A8 is an elective and is still outline-only. There is no further written module after this one.</p>
+        <p className="next muted">The human-in-the-loop module is an elective and is still outline-only. There is no further written module after this one.</p>
       ) : null}
     </article>
   );

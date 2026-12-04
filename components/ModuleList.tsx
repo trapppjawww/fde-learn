@@ -12,7 +12,7 @@ export function ModuleLink({ id }: { id: string }) {
   if (!m) return <span>{id}</span>;
   return (
     <Link href={`/modules/${m.slug}/`}>
-      {plainTitle(m.id)} <span className="mid">{m.id}</span>
+      {plainTitle(m.id)}
     </Link>
   );
 }
@@ -23,7 +23,7 @@ export function ModuleCards({ modules }: { modules: Module[] }) {
       {modules.map((m) => (
         <Link key={m.id} href={`/modules/${m.slug}/`} className="card">
           <div className="card-top">
-            <span className="mid">{m.id}</span> <StatusPill id={m.id} />
+            <StatusPill id={m.id} />
           </div>
           <strong>{plainTitle(m.id)}</strong>
           <span className="muted">{partForModule(m.id)}</span>

@@ -10,7 +10,7 @@ export const meta = {
 
 An agent that only works in a notebook is not a service. This module is how to run one as something you can ship: a queue and a webhook for work that should not sit on the request thread, retries and a fallback, **prompts and model settings as versioned files**, a canary release, and an automatic rollback when the canary is wrong. The lab grades a **deployment drill** — recovery, not a screenshot of a cloud console.
 
-The graded path is **local**. A standard-library HTTP server binds to `127.0.0.1`, exposes `/health`, a demo page, `/v1/ask` and a webhook, and refuses a public bind. You do not need an account, a container daemon, or a public URL. Module [L.10](/modules/l-10/) is the just-in-time setup: the page must respond, the key must stay on the host, and a noisy client must be rate limited.
+The graded path is **local**. A standard-library HTTP server binds to `127.0.0.1`, exposes `/health`, a demo page, `/v1/ask` and a webhook, and refuses a public bind. You do not need an account, a container daemon, or a public URL. [Deploy setup](/modules/l-10/) is the just-in-time setup: the page must respond, the key must stay on the host, and a noisy client must be rate limited.
 
 ## 1. Queues, async jobs and webhooks
 
@@ -20,7 +20,7 @@ The lab's `POST /v1/webhook` does that work on localhost. `GET /v1/jobs/{id}` is
 
 ## 2. Retries, fallbacks and rate limits
 
-Downstream calls fail. The worker retries a flaky handler a fixed number of times and, if it still fails, runs a **fallback** so the job is not left half-done. That is the same idea as E1, now on the service side.
+Downstream calls fail. The worker retries a flaky handler a fixed number of times and, if it still fails, runs a **fallback** so the job is not left half-done. That is the same idea as [Connecting to customer systems](/modules/e1/), now on the service side.
 
 A **rate limit** is how you cap a demo so one client cannot exhaust a key or a quota. A sliding window per client id (or IP, in production) is enough: keep timestamps that still fall inside the window, refuse when the count is at the cap, answer `429`.
 
@@ -48,7 +48,7 @@ Shipping 100% of traffic to a new prompt is a full release, not a canary. Rollin
 
 Consultancy deployments often land on a cloud vendor's managed platform: **Amazon Bedrock**, **Azure AI Foundry**, or **Google Vertex AI**. Those products wrap models, keys, networking and sometimes quotas behind an account you already have with that cloud. They are in scope as *architecture* — where a key lives, how you pin a model id, how you limit spend — not as this lab's runtime.
 
-This course does not sign up for them, and the lab does not deploy to them. The same rules still apply: version the prompt, canary a change, roll back on a regression, keep secrets out of the client, cap a public endpoint. L.10 names the free hosted compute options if you later want a public URL; the grade stays on loopback.
+This course does not sign up for them, and the lab does not deploy to them. The same rules still apply: version the prompt, canary a change, roll back on a regression, keep secrets out of the client, cap a public endpoint. [Deploy setup](/modules/l-10/) names the free hosted compute options if you later want a public URL; the grade stays on loopback.
 
 <LabLink id="d3" tag="d3-v1">fde-labs/labs/d3 @ d3-v1</LabLink>
 
@@ -61,4 +61,4 @@ python check.py
 
 ## Assessment
 
-`check.py` requires the unit tests, a demo page with no embedded key, the L.10 probes (local URL, no key in the fetched HTML, rate limit), and the **sealed holdout** canary drill: automatic rollback, canary cleared, a later ask served by stable `v1`. The starter fails those on purpose. The optional recorded agent on local qwen2.5:3b is 2/2; the drills do not depend on the model.
+`check.py` requires the unit tests, a demo page with no embedded key, the [Deploy setup](/modules/l-10/) probes (local URL, no key in the fetched HTML, rate limit), and the **sealed holdout** canary drill: automatic rollback, canary cleared, a later ask served by stable `v1`. The starter fails those on purpose. The optional recorded agent on local qwen2.5:3b is 2/2; the drills do not depend on the model.

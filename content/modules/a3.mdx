@@ -12,7 +12,7 @@ The [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-
 
 This module uses the **2026-07-28** revision, current as of this writing. The biggest change from 2025-11-25: MCP is **stateless**. There is no `initialize` / `notifications/initialized` handshake and no `Mcp-Session-Id`. Every request carries its protocol version and client capabilities in `_meta`. Servers advertise versions, capabilities and identity with **`server/discover`**. If you follow a 2024 or 2025 tutorial that starts with `initialize`, you are on a previous revision.
 
-The lab is a mock CRM on **127.0.0.1**. You do not need an account, a public URL, or a third-party host. Optional connections to Claude Desktop or Cursor are not graded.
+The lab is a mock CRM on **127.0.[How language models behave](/modules/t0-1/)**. You do not need an account, a public URL, or a third-party host. Optional connections to Claude Desktop or Cursor are not graded.
 
 ## 1. Hosts, clients and servers
 
@@ -50,7 +50,7 @@ The protocol is useful because **more than one host** can share a server. The la
 
 ## 5. Streamable HTTP, still local
 
-The transport is Streamable HTTP (JSON responses are enough for this lab's complete results). Each POST carries `MCP-Protocol-Version`, `Mcp-Method`, and — for `tools/call`, `resources/read` and `prompts/get` — `Mcp-Name`, matching the body. The server binds **127.0.0.1** only and rejects a foreign `Origin` (DNS rebinding). Do not bind `0.0.0.0`. Do not deploy the lab.
+The transport is Streamable HTTP (JSON responses are enough for this lab's complete results). Each POST carries `MCP-Protocol-Version`, `Mcp-Method`, and — for `tools/call`, `resources/read` and `prompts/get` — `Mcp-Name`, matching the body. The server binds **127.0.[How language models behave](/modules/t0-1/)** only and rejects a foreign `Origin` (DNS rebinding). Do not bind `0.0.0.0`. Do not deploy the lab.
 
 ## 6. What the lab grades
 

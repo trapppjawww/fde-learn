@@ -10,7 +10,7 @@ export const meta = {
 
 A taxonomy and a golden set are only useful if the thing you run on them is trustworthy. Prefer a **code check** when the failure is a fact you can assert. When you do need a model, use **one binary LLM judge per dimension**, align the prompt on the **dev** split, and report on the held-out **test** split. Likert scores and pairwise "which is better?" judges add noise and position bias, and they give you a number you cannot act on.
 
-**The lab:** the 200-case set from C2, now with human labels on six binary dimensions (121 dev, 79 test, 24 unfaithful in test). You implement five code evaluators and one binary judge (`faithful`: is every concrete fact in the answer supported by the tool results?). `eval.py` prints a confusion matrix, precision, fail-class recall and Cohen's kappa. The harness scores **test only**.
+**The lab:** the 200-case set from [Building test datasets](/modules/c2/), now with human labels on six binary dimensions (121 dev, 79 test, 24 unfaithful in test). You implement five code evaluators and one binary judge (`faithful`: is every concrete fact in the answer supported by the tool results?). `eval.py` prints a confusion matrix, precision, fail-class recall and Cohen's kappa. The harness scores **test only**.
 
 ## 1. Code-based assertions first
 
@@ -24,11 +24,11 @@ If a regex, a date, or a tool name can decide the question, do not call a model.
 | `write_consistent` | the agent opened a ticket nobody asked for, or ticketed the wrong order |
 | `policy_window` | a "can I return" question is approved or denied against the 30-day window in the tools |
 
-The reference implementations match the human labels on all 200 cases. That is what "prefer code" looks like when the failures were specified clearly enough in C1.
+The reference implementations match the human labels on all 200 cases. That is what "prefer code" looks like when the failures were specified clearly enough in [Finding why it fails (error analysis)](/modules/c1/).
 
 ## 2. One binary judge per dimension, not a Likert
 
-Some dimensions you cannot write down as a rule. "Is this paraphrase still grounded in the tool results?" is the one in the lab (`faithful`). The judge should answer **YES or NO**, not 1–5. A binary output lets you compute precision and recall, and two raters (or a rater and a model) can agree in the same units as C1.
+Some dimensions you cannot write down as a rule. "Is this paraphrase still grounded in the tool results?" is the one in the lab (`faithful`). The judge should answer **YES or NO**, not 1–5. A binary output lets you compute precision and recall, and two raters (or a rater and a model) can agree in the same units as [Finding why it fails (error analysis)](/modules/c1/).
 
 Keep the dimension narrow. `faithful` is not "the agent did the right thing." A policy error or a PII leak can still be faithful: the dates and the email came from the tools. Those are the code checks above. One evaluator per dimension is how you avoid a single "quality" score that you cannot debug.
 

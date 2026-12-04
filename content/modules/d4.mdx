@@ -42,7 +42,7 @@ Streaming is a different number: **time-to-first-byte** (or time-to-first-token)
 
 ## 4. Budgets and runaway-loop alarms
 
-L.6 taught a step and dollar budget so a looping agent stops in **your** code, before a provider spend limit (which always lags) has to. In production that budget is also an **alarm**: when a request hits the cap, you stop, you record why, and you do not keep paying for "search everything again." The lab plants a ten-step loop; the reference `RequestBudget` trips at 4 steps. The starter never trips, which is a fail.
+[Budget guards](/modules/l-6/) taught a step and dollar budget so a looping agent stops in **your** code, before a provider spend limit (which always lags) has to. In production that budget is also an **alarm**: when a request hits the cap, you stop, you record why, and you do not keep paying for "search everything again." The lab plants a ten-step loop; the reference `RequestBudget` trips at 4 steps. The starter never trips, which is a fail.
 
 The cap is per request, not per session. A session cap would eventually fire on honest traffic. A per-request cap stops a runaway without punishing a long eval run.
 

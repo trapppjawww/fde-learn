@@ -8,11 +8,11 @@ export const meta = {
   ],
 };
 
-D2 needs a place to run untrusted Python. This module is that place. You do not need a paid sandbox product, and you do not need a new account to pass the lab: the default path is a **local jail** on the same machine. Hosted options exist; this course does not use them.
+[Security and guardrails](/modules/d2/) needs a place to run untrusted Python. This module is that place. You do not need a paid sandbox product, and you do not need a new account to pass the lab: the default path is a **local jail** on the same machine. Hosted options exist; this course does not use them.
 
 ## 1. Worked example: a local jail, not a hosted credit
 
-The blueprint mentions **E2B** (Hobby historically advertised a one-time credit) and **Modal** (a monthly compute allowance). Both need an account. This lab stays at **$0 and offline** for the grade, the same way L.8 grades a local OTLP collector instead of a hosted trace UI.
+The blueprint mentions **E2B** (Hobby historically advertised a one-time credit) and **Modal** (a monthly compute allowance). Both need an account. This lab stays at **$0 and offline** for the grade, the same way [Tracing setup](/modules/l-8/) grades a local OTLP collector instead of a hosted trace UI.
 
 Two backends, one interface (`Sandbox.run` / `Sandbox.teardown`):
 
@@ -23,7 +23,7 @@ Two backends, one interface (`Sandbox.run` / `Sandbox.teardown`):
 
 <CodeExercise id="pathInWorkspace" />
 
-`python run.py --sandbox` in the D2 lab starts a jail, tries the host canary, dumps the environment, tries a socket, writes a file in the workspace, then tears the jail down. `check.py` grades that record.
+`python run.py --sandbox` in the [Security and guardrails](/modules/d2/) lab starts a jail, tries the host canary, dumps the environment, tries a socket, writes a file in the workspace, then tears the jail down. `check.py` grades that record.
 
 ## 2. Keep keys out of the sandbox and out of the tools
 
@@ -37,6 +37,6 @@ That split is deliberate. If you ran the whole agent, keys included, inside a sa
 
 A jail that works once and leaves a temp directory or a container behind will bill you later (cloud) or leak the next job's files (local). The harness checks that after `teardown()` the workspace is gone and the process is not still running. `--die-with-parent` on bwrap is there so a killed lab run does not leave a stray jail.
 
-In production you will want the same discipline on VMs and hosted sandboxes: a hard TTL, no standing credit, credentials that never entered the guest. Module [B2](/modules/b2/) goes deeper on permission prompts and a red-team repo. This module is the $0 floor those designs still have to meet.
+In production you will want the same discipline on VMs and hosted sandboxes: a hard TTL, no standing credit, credentials that never entered the guest. [Sandboxes and tools](/modules/b2/) goes deeper on permission prompts and a red-team repo. This module is the $0 floor those designs still have to meet.
 
 <LabLink id="d2" tag="d2-v1">fde-labs/labs/d2 @ d2-v1</LabLink>

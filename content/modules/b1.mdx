@@ -14,7 +14,9 @@ The lab is a fictional project repo and ten scripted tasks. The graded path is l
 
 ## 1. Anatomy of the loop
 
-The useful picture is small. You send a system prompt and a user task. The model returns text, a tool call, or a final answer. If it called a tool, you run that tool, you **append** a formatted result as the next message, and you call the model again. That is the whole engine. Production harnesses (Codex, Claude Code, Cursor) add permissions, compaction, sub-agents and a polished UI on top of this same loop. B2–B5 pick those up. Here you build the loop itself.
+The useful picture is small. You send a system prompt and a user task. The model returns text, a tool call, or a final answer. If it called a tool, you run that tool, you **append** a formatted result as the next message, and you call the model again. That is the whole engine. Production harnesses (Codex, Claude Code, Cursor) add permissions, compaction, sub-agents and a polished UI on top of this same loop. [Sandboxes and tools](/modules/b2/) through [Extensions](/modules/b5/) pick those up. Here you build the loop itself.
+
+<LoopExplainer caption="The agent loop, unrolled." />
 
 A stub that can only see what you appended makes the bug obvious. If you throw the tool result away, the model requests the same first tool until a safety cap fires. On the practice set the starter does exactly that and scores **0/10**. The reference harness scores **10/10 in 1242 lab tokens, 22 turns**.
 
@@ -22,7 +24,7 @@ A stub that can only see what you appended makes the bug obvious. If you throw t
 
 ## 2. Tool execution and result formatting
 
-The lab ships four tools: **read**, **write**, **edit** (one unique string replacement) and a **toy bash** (`ls`, `cat`, `mkdir`, `cp`, `mv`, `rm`, `wc`, `head`, `pwd`, `echo`). The shell is confined to the workspace. It has no pipes, no host shell, and no network. That is already a safety default on this box; B2 adds a policy on top.
+The lab ships four tools: **read**, **write**, **edit** (one unique string replacement) and a **toy bash** (`ls`, `cat`, `mkdir`, `cp`, `mv`, `rm`, `wc`, `head`, `pwd`, `echo`). The shell is confined to the workspace. It has no pipes, no host shell, and no network. That is already a safety default on this box; [Sandboxes and tools](/modules/b2/) adds a policy on top.
 
 The official result format is:
 
@@ -64,4 +66,4 @@ In [lab b1](https://github.com/trapppjawww/fde-labs/tree/main/labs/b1) you write
 
 Practice: reference **10/10 in 1242 lab tokens, 22 turns**; starter **0/10**. Holdout: reference **10/10 in 1243 lab tokens, 22 turns**. Optional write-up-reading agent recorded on Ollama `qwen2.5:3b` (local, $0): 2/2. Hosted `:free` reference on OpenRouter `baidu/ernie-5.5-flash-preview:free` (2026-12-01, $0): **2/2** on the same two write-up tasks. Those hosted runs used a higher output cap (`reference_max_tokens` 512) so the reasoning model could emit a visible label; local qwen gold is unchanged. Verified on GitHub Actions 2026-12-01 (recorded, Python 3.10 and 3.12).
 
-When the loop is solid, [B2](/modules/b2/) adds a sandbox and approval prompts, and asks the same style of harness to survive a prompt-injected README.
+When the loop is solid, [Sandboxes and tools](/modules/b2/) adds a sandbox and approval prompts, and asks the same style of harness to survive a prompt-injected README.

@@ -11,7 +11,7 @@ export const meta = {
 Every lab here runs on Python's standard library, so it should work anywhere. "Should" isn't proof. A lab that
 worked in September can break in December because the Python image moved, a tool changed its flags, or a setup script
 downloaded something new. This module shows how the labs pin their environment, how to rebuild it from nothing (on
-GitHub Codespaces or your own machine), and what that costs. It's graded inside the A2 lab.
+GitHub Codespaces or your own machine), and what that costs. It's graded inside the [Designing tools for agents](/modules/a2/) lab.
 
 ## 1. What the devcontainer pins, and why by digest
 
@@ -39,9 +39,9 @@ recorded in each lab's changelog; for a short-lived, offline lab environment, re
 
 <CodeExercise id="pinnedImage" />
 
-## 2. Worked example: A2 in a codespace
+## 2. Worked example: [Designing tools for agents](/modules/a2/) in a codespace
 
-1. On **your private copy** of the labs repo (see L.1), click *Code > Codespaces > Create codespace on main*. The default
+1. On **your private copy** of the labs repo (see [Make your own copy of the labs and protect it](/modules/l-1/)), click *Code > Codespaces > Create codespace on main*. The default
    machine is 2 cores. That's plenty here.
 2. Wait for setup. The first build pulls the pinned image (about 1.5 GB) and runs `post-create.sh`.
 3. Prove it rebuilds from scratch: Command Palette (`Ctrl/Cmd+Shift+P`) > *Codespaces: Rebuild Container* > **Full
@@ -57,7 +57,7 @@ python l5_container.py
 
 It checks that it's inside the lab container (`FDE_DEVCONTAINER=1`), that the setup marker exists, the pinned versions
 (Python 3.12, gitleaks 8.30.1, pre-commit 4.7.0), and that `python check.py --ci` passes in there. It writes
-`runs/l5-container.json`, which `check.py` reads. `runs/` is gitignored, so if you do the rest of A2 on another machine
+`runs/l5-container.json`, which `check.py` reads. `runs/` is gitignored, so if you do the rest of [Designing tools for agents](/modules/a2/) on another machine
 (say, with Ollama on your laptop), carry the record over with `git add -f labs/a2/runs/l5-container.json` and a commit.
 It holds only versions, check results and a timestamp.
 
@@ -125,5 +125,5 @@ quotas as things to check yourself. The lab's `CHANGELOG.md` and its version tag
 
 ## Assessment
 
-In the A2 lab, `python check.py` (learner mode) requires `runs/l5-container.json` from a passing `l5_container.py` run
+In the [Designing tools for agents](/modules/a2/) lab, `python check.py` (learner mode) requires `runs/l5-container.json` from a passing `l5_container.py` run
 inside a freshly rebuilt lab container, from either Codespaces or the devcontainer CLI.
