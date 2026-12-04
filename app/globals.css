@@ -332,9 +332,27 @@ main a, main code { overflow-wrap: anywhere; }
 .loop-explainer.loop { aspect-ratio: auto; display: grid; justify-items: stretch; }
 .loop-stage { position: relative; aspect-ratio: 1; width: 100%; }
 .loop-explainer .loop-controls { position: relative; margin-top: 0.75rem; justify-content: center; }
-.loop-steps li:nth-child(2), .loop-steps li:nth-child(4) { right: 0; left: 0; width: 28%; }
-.loop-steps li:nth-child(2) { left: auto; padding-left: 0; }
-.loop-steps li:nth-child(4) { right: auto; padding-right: 0; }
+/* Side labels live in the gutter outside the ring, never on the orbs. */
+.loop-steps li:nth-child(2),
+.loop-steps li:nth-child(4) {
+  top: 50%;
+  width: 26%;
+  max-width: 26%;
+  padding: 0;
+  transform: translateY(-50%);
+}
+.loop-steps li:nth-child(2) { /* Model */
+  right: 0;
+  left: auto;
+  text-align: left;
+  padding-left: 0;
+}
+.loop-steps li:nth-child(4) { /* Result */
+  left: 0;
+  right: auto;
+  text-align: right;
+  padding-right: 0;
+}
 .loop-hero { max-width: 520px; }
 h1 { scroll-margin-top: 5rem; }
 @media (max-width: 390px) {
@@ -347,5 +365,5 @@ h1 { scroll-margin-top: 5rem; }
 
 .content .loop-explainer { margin: 2.5rem auto 1.5rem; max-width: min(36rem, 100%); }
 .loop-stage .loop-ring,
-.loop-stage .loop-scene-host { inset: 24%; width: auto; height: auto; }
+.loop-stage .loop-scene-host { inset: 32%; width: auto; height: auto; }
 .landing .loop-explainer { margin: 0; }
